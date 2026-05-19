@@ -1,0 +1,33 @@
+{
+  "required": true,
+  "package": "io.client.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "refmap": "io_client.refmap.json",
+  "mixins": [
+    "BlockItemMixin",
+    "BoneMealItemMixin",
+    "CommandsMixin",
+    "ExperienceOrbMixin",
+    "EndermanEntityMixin",
+    "ItemStackMixin",
+    "LivingEntityMixin",
+    "PlayerMixin",
+    "PanoramaRendererMixin",
+    "ForceSplashMixin",
+    "EntityRendererMixin",
+    "WorldRendererMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  },
+  "client": [
+    "IMinecraftAccessor",
+    "PlayerListEntryMixin",
+    "AbstractClientPlayerEntityMixin",
+    "ClientPlayNetworkHandlerMixin"
+  ],
+  "minVersion": "0.8.4",
+  "excludeClasses": [
+    "javax.crypto.**"
+  ]
+}

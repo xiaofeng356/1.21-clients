@@ -1,6 +1,6 @@
 # 🧩 Minecraft 1.21 Open Source Clients Collection
 
-> A curated collection of **21 open-source Minecraft utility clients** for version **1.21+** — all with full source code included.
+> A curated collection of **24 open-source Minecraft utility clients** for version **1.21+** — all with full source code included.
 
 ---
 
@@ -95,6 +95,33 @@
 | **Loader** | Fabric |
 | **Stars** | — (fork) |
 | **Description** | Community fork of the popular BleachHack, ported to 1.21.11. Original was known for being lightweight with a clean ClickGUI and solid bypasses. |
+
+### 10. 🌟 [Io Client](./Io-Client)
+
+| | |
+|---|---|
+| **Version** | 1.21.8 (archived) |
+| **Loader** | Fabric |
+| **Stars** | ⭐ 15 |
+| **Description** | Lightweight Minecraft utility mod with 30+ modules across combat, movement, render, and world categories. Features a cape system, ClickGUI, and friend/macro systems. Archived — no longer maintained. |
+
+### 11. 🌟 [Psyop](./Psyop)
+
+| | |
+|---|---|
+| **Version** | 1.21.8 (archived) |
+| **Loader** | Fabric |
+| **Stars** | ⭐ 12 |
+| **Description** | ImGui-based Minecraft utility client designed for 9b9t anarchy server. Features Nuker, GrimBunnyHop, Printer for mapart, BetterSigns, AntiKB, and more. Archived — no longer maintained. |
+
+### 12. 🌟 [Payload Utility Mod](./Payload-Utility-Mod)
+
+| | |
+|---|---|
+| **Version** | 1.21.4 (archived) |
+| **Loader** | Fabric |
+| **Stars** | ⭐ 10 |
+| **Description** | Anarchy utility mod for 2b2t and Constantiam with 115+ unique modules including FluctuatingTimer, AutoOminous, CrystalAura, and more. Source code released by original developers. Archived — no longer maintained. |
 
 ---
 
@@ -212,18 +239,21 @@
 | 7 | [Epsilon](./Epsilon) | Fabric/NeoForge | 1.21+ | 75 | ✅ Yes |
 | 8 | [Nicotine](./nicotine) | Fabric | 1.21.2 | 41 | ✅ Yes |
 | 9 | [BleachHack Fork](./BleachHack-1.21.11) | Fabric | 1.21.11 | — | ⚠️ Fork |
-| 10 | [Travel Client](./Travel-Client) | Fabric | 1.21 | 0 | ⚠️ New |
-| 11 | [KiwiClient](./KiwiClient) | Fabric | 1.21 | — | ⚠️ Beta |
-| 12 | [Kana Client](./kana-client) | Fabric | Latest | 20 | ✅ Yes |
-| 13 | [Horizen Client](./horizen-client) | Fabric | 1.21 | 5 | ⚠️ Experimental |
-| 14 | [SoarClient](./SoarClient) | Fabric | 1.21+ | 45 | ✅ Yes |
-| 15 | [SoarClient Fork](./SoarClient-fork) | Fabric | 1.21.4 | — | ✅ Yes |
-| 16 | [SmartClient](./SmartClient) | Forge | 1.19+ | — | ⚠️ Rewrite |
-| 17 | [Grassware](./Grassware) | Forge | 1.12+ | 24 | ⚠️ Legacy |
-| 18 | [iannjh-client](./iannjh-client) | Fabric | 1.20.4 | 1 | ✅ Yes |
-| 19 | [ClientCommands](./clientcommands) | Fabric | 1.21+ | 1.2k+ | ✅ Yes |
-| 20 | [Legion](./legion) | Python | 1.21.4 | 1 | ✅ Experimental |
-| 21 | [kenzo101 Hack](./kenzo101-hack-client) | NeoForge | 1.21+ | 6 | ✅ Yes |
+| 10 | [Io Client](./Io-Client) | Fabric | 1.21.8 | 15 | ❌ Archived |
+| 11 | [Psyop](./Psyop) | Fabric | 1.21.8 | 12 | ❌ Archived |
+| 12 | [Payload Utility Mod](./Payload-Utility-Mod) | Fabric | 1.21.4 | 10 | ❌ Archived |
+| 13 | [Travel Client](./Travel-Client) | Fabric | 1.21 | 0 | ⚠️ New |
+| 14 | [KiwiClient](./KiwiClient) | Fabric | 1.21 | — | ⚠️ Beta |
+| 15 | [Kana Client](./kana-client) | Fabric | Latest | 20 | ✅ Yes |
+| 16 | [Horizen Client](./horizen-client) | Fabric | 1.21 | 5 | ⚠️ Experimental |
+| 17 | [SoarClient](./SoarClient) | Fabric | 1.21+ | 45 | ✅ Yes |
+| 18 | [SoarClient Fork](./SoarClient-fork) | Fabric | 1.21.4 | — | ✅ Yes |
+| 19 | [SmartClient](./SmartClient) | Forge | 1.19+ | — | ⚠️ Rewrite |
+| 20 | [Grassware](./Grassware) | Forge | 1.12+ | 24 | ⚠️ Legacy |
+| 21 | [iannjh-client](./iannjh-client) | Fabric | 1.20.4 | 1 | ✅ Yes |
+| 22 | [ClientCommands](./clientcommands) | Fabric | 1.21+ | 1.2k+ | ✅ Yes |
+| 23 | [Legion](./legion) | Python | 1.21.4 | 1 | ✅ Experimental |
+| 24 | [kenzo101 Hack](./kenzo101-hack-client) | NeoForge | 1.21+ | 6 | ✅ Yes |
 
 ---
 

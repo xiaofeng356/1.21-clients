@@ -1,0 +1,36 @@
+# Gradle build output
+build/
+.gradle/
+/.gradle/
+
+# IntelliJ IDEA files
+.idea/
+
+# Local settings
+.vscode/
+.DS_Store
+*.iml
+*.ipr
+*.iws
+.settings
+
+# Log files
+*.log
+*.log.*
+
+# Compiled class files
+*.class
+
+# Package files
+*.jar
+*.war
+*.ear
+
+# macOS specific files
+.DS_Store
+
+/run/
+
+# insane :: primewk 13/04/26
+skid/
+/skid/

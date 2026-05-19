@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "id": "io_client",
+  "version": "Indev v1.6.0",
+  "name": "Io Client",
+  "description": "A fabric utility client mod made for anarchy servers.",
+  "authors": ["Lev", "Aureal", "Prime", "Enzo"],
+  "contact": {
+    "sources": "https://github.com/gayskateboardwizard/Io-Client"
+  },
+  "license": "All Rights Reserved",
+  "icon": "logo.png",
+  "environment": "*",
+  "entrypoints": {
+    "client": ["io.client.IoClientModClient"]
+  },
+  "mixins": ["io_client.mixins.json"],
+  "accessWidener": "META-INF/io_client.accesswidener",
+  "depends": {
+    "fabricloader": ">=0.17.2",
+    "minecraft": ">=1.21.8",
+    "java": ">=21",
+    "fabric-api": "*"
+  }
+}
