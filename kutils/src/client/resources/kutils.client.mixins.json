@@ -1,0 +1,29 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "org.kociumba.kutils.mixin.client",
+  "compatibilityLevel": "JAVA_21",
+  "client": [
+    "AbstractSignEditScreenMixin",
+    "BiomeEffectsMixin",
+    "BlockBreakParticleMixin",
+    "ChatHudAccessor",
+    "ChatHudMixin",
+    "ClientPlayerEntityMixin",
+    "ClientPlayNetworkHandlerMixin",
+    "ClientWorldMixin",
+    "ClientWorldPropertiesMixin",
+    "DoubleSliderCallbacksMixin",
+    "ExperienceOrbEntityRendererMixin",
+    "GameOptionsMixin",
+    "MinecraftClientMixin",
+    "OverlayTextureMixin",
+    "SimpleOptionMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  },
+  "mixins": [
+    "ClientConnectionMixin"
+  ]
+}

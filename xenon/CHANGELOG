@@ -1,0 +1,39 @@
+2.1.0: Finished new abstract class system (cleans up feature code)
+2.2.0: Broke everything when updating to 1.18.2
+3.0.0: Fixed most stuff, added ShareLocation
+3.0.0.alpha.1: Added event system, and realised that IFeature#init() and IFeature constructor are identical for most purposes.
+3.0.0.alpha.5: Added FeatureList, optimised a little (removed IUpdatableFeature), added bad WAILA implemention
+3.0.0.beta.6: Optimised WAILA and FeatureList
+3.0.0.beta.7: Implement better version text system, major refactor of Feature system with default methods
+
+4.0.0.alpha.0: Keybinds are now initialised in the Feature constructor; CompleteConfig is now used for configuration
+4.0.0.alpha.1: Feature registration system is streamlined and optimised
+4.0.0: ProximityRadar implemented, along with a whole slew of features.
+4.1.0: i forgot :/
+
+5.0.0: Well, this is awkward
+
+=====
+
+(I think I started SemVer here?)
+
+3.1.0
+    Added a "full keyboard gameplay" feature: Allows you to play Minecraft using only your keyboard and a touchscreen. Full mouse event simulation (so you can drop the touchscreen) is in progress, but not very successful
+    Added missing translation keys
+    Fixed a bug in CommandProcessor where it would crash if the command is missing the action keyword
+    Fixed a bug where the shader color was not reset in ProximityRadar and RedReticle, causing the hotbar to be miscolored
+
+3.1.1
+    Fixed a typo in the FKB "look right" translation key
+    Implemented server-side feature-restriction via chat messages (so all servers can do it)
+
+3.1.2 - 4.2.0
+    Rewrote CP a few times, added "standalone commands"
+    Added HealthDisplay: Shows entity health in name tags
+    Made WAILA use a different raycast function; range now adjustable, but does not show entity data
+    Fixed a number of bugs in ProximityRadar (entity warning text doesn't necessarily show closest entity)
+    Added scroll-wheel adjustment of some feature configs with a modifier key
+
+4.7.0 (wip)
+    Make sure everything still works
+    Feature: show actual ping value in player list

@@ -1,0 +1,21 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "xyz.dupe_utils.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "client": [
+    "accessor.ScreenAccessor",
+    "network.ClientConnectionMixin",
+    "screen.BookEditScreenMixin",
+    "screen.BookScreenMixin",
+    "screen.ChatScreenMixin",
+    "screen.HandledScreenMixin",
+    "screen.ScreenMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  },
+  "mixins": [
+    "accessor.ClientConnectionAccessor"
+  ]
+}

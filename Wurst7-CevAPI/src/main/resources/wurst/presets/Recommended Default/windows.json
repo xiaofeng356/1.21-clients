@@ -1,0 +1,86 @@
+{
+  "Blocks": {
+    "x": 2,
+    "y": 22,
+    "minimized": false,
+    "pinned": false,
+    "scrollOffset": 0
+  },
+  "Movement": {
+    "x": 92,
+    "y": 63,
+    "minimized": false,
+    "pinned": false,
+    "scrollOffset": -210
+  },
+  "Combat": {
+    "x": 185,
+    "y": 41,
+    "minimized": false,
+    "pinned": false,
+    "scrollOffset": -105
+  },
+  "Render": {
+    "x": 374,
+    "y": 35,
+    "minimized": false,
+    "pinned": false,
+    "scrollOffset": 0
+  },
+  "Chat": {
+    "x": 8,
+    "y": 327,
+    "minimized": false,
+    "pinned": false,
+    "scrollOffset": 0
+  },
+  "Fun": {
+    "x": 134,
+    "y": 376,
+    "minimized": false,
+    "pinned": false,
+    "scrollOffset": 0
+  },
+  "Items": {
+    "x": 602,
+    "y": 63,
+    "minimized": false,
+    "pinned": false,
+    "scrollOffset": 0
+  },
+  "Other": {
+    "x": 478,
+    "y": 60,
+    "minimized": false,
+    "pinned": false,
+    "scrollOffset": -168
+  },
+  "Template": {
+    "x": 283,
+    "y": 18,
+    "minimized": false,
+    "pinned": false,
+    "scrollOffset": 0
+  },
+  "Radar": {
+    "x": 405,
+    "y": 23,
+    "minimized": false,
+    "pinned": true,
+    "scrollOffset": 0
+  },
+  "Favorites": {
+    "x": 277,
+    "y": 128,
+    "minimized": false,
+    "pinned": false,
+    "scrollOffset": 0
+  },
+  "Client Settings": {
+    "x": 722,
+    "y": 101,
+    "minimized": false,
+    "pinned": false,
+    "scrollOffset": 0
+  }
+}

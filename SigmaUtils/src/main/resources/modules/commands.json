@@ -1,0 +1,17 @@
+{
+  "package": "com.connorcode.sigmautils.commands",
+  "commands": [
+    "About",
+    "Chat",
+    "Dump",
+    "Fotd",
+    "Map",
+    "Note",
+    "ResourcePack",
+    "Run",
+    "Save",
+    "Task",
+    "Toggle",
+    "PlayerCommand"
+  ]
+}

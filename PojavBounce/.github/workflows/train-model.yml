@@ -1,0 +1,747 @@
+name: Train Minarai Model
+
+on:
+  workflow_dispatch:
+    inputs:
+      model_name:
+        description: 'Name for the trained model (alphanumeric and hyphens only)'
+        required: true
+        type: string
+      improve_existing:
+        description: 'Start from existing 21KC11KP model weights (recommended)'
+        required: false
+        type: boolean
+        default: true
+      # Option 1: Use artifact from previous upload workflow
+      artifact_run_id:
+        description: 'Run ID from "Upload Training Data" workflow (preferred for large files)'
+        required: false
+        type: string
+      artifact_name:
+        description: 'Artifact name (e.g., training-data-my-dataset)'
+        required: false
+        type: string
+      # Option 2: Direct URL download
+      training_data_url:
+        description: 'URL to download training data ZIP directly'
+        required: false
+        type: string
+      # Option 3: Base64 (legacy, for small files only)
+      training_data_base64:
+        description: 'Base64-encoded training data ZIP (legacy, small files only)'
+        required: false
+        type: string
+      epochs:
+        description: 'Number of training epochs'
+        required: false
+        type: number
+        default: 100
+
+jobs:
+  train:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          submodules: true
+
+      - name: Validate model name
+        run: |
+          if [[ ! "${{ inputs.model_name }}" =~ ^[a-zA-Z0-9-]+$ ]]; then
+            echo "Error: Model name must contain only alphanumeric characters and hyphens"
+            exit 1
+          fi
+          echo "Model name validated: ${{ inputs.model_name }}"
+
+      - name: Validate input method
+        run: |
+          METHODS=0
+          [[ -n "${{ inputs.artifact_run_id }}" ]] && METHODS=$((METHODS+1)) || true
+          [[ -n "${{ inputs.training_data_url }}" ]] && METHODS=$((METHODS+1)) || true
+          [[ -n "${{ inputs.training_data_base64 }}" ]] && METHODS=$((METHODS+1)) || true
+
+          echo "Input methods detected: $METHODS"
+          echo "  artifact_run_id: '${{ inputs.artifact_run_id }}'"
+          echo "  training_data_url: '${{ inputs.training_data_url }}'"
+
+          if [[ $METHODS -eq 0 ]]; then
+            echo "Error: Must provide training data via one of:"
+            echo "  - artifact_run_id + artifact_name (recommended for large files)"
+            echo "  - training_data_url"
+            echo "  - training_data_base64 (small files only)"
+            exit 1
+          fi
+
+          if [[ $METHODS -gt 1 ]]; then
+            echo "Warning: Multiple input methods provided, using priority: artifact > url > base64"
+          fi
+
+      - name: Setup JDK 21
+        uses: actions/setup-java@v4
+        with:
+          java-version: '21'
+          distribution: 'temurin'
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Download from artifact
+        if: inputs.artifact_run_id != ''
+        uses: actions/download-artifact@v4
+        with:
+          name: ${{ inputs.artifact_name }}
+          path: .
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          run-id: ${{ inputs.artifact_run_id }}
+
+      - name: Download from URL
+        if: inputs.artifact_run_id == '' && inputs.training_data_url != ''
+        run: |
+          echo "Downloading training data from URL..."
+          echo "URL: ${{ inputs.training_data_url }}"
+
+          # Use curl with redirects, follow location, and show progress
+          curl -L -f --max-redirs 10 -o training_data.zip "${{ inputs.training_data_url }}"
+
+          # Verify download
+          if [[ ! -f "training_data.zip" ]]; then
+            echo "Error: Download failed - file not created"
+            exit 1
+          fi
+
+          FILE_SIZE=$(stat -c%s training_data.zip 2>/dev/null || stat -f%z training_data.zip 2>/dev/null || echo "0")
+          echo "Downloaded file size: $FILE_SIZE bytes"
+
+          if [[ "$FILE_SIZE" -lt 100 ]]; then
+            echo "Error: Downloaded file is too small (probably an error page)"
+            cat training_data.zip
+            exit 1
+          fi
+
+          # Verify it's a valid ZIP
+          if ! unzip -t training_data.zip > /dev/null 2>&1; then
+            echo "Error: Downloaded file is not a valid ZIP"
+            file training_data.zip
+            head -c 500 training_data.zip
+            exit 1
+          fi
+
+          echo "Download complete and validated"
+
+      - name: Decode base64
+        if: inputs.artifact_run_id == '' && inputs.training_data_url == '' && inputs.training_data_base64 != ''
+        run: |
+          echo "Decoding base64 training data..."
+          echo "${{ inputs.training_data_base64 }}" | base64 -d > training_data.zip
+
+      - name: Extract training data
+        run: |
+          mkdir -p training_data
+
+          # Handle artifact download (may extract directly or as zip)
+          if [[ -f "training_data.zip" ]]; then
+            unzip -o training_data.zip -d training_data/
+          elif [[ -d "training_data" ]]; then
+            echo "Training data already extracted from artifact"
+          else
+            echo "Error: No training data found"
+            exit 1
+          fi
+
+          echo "Training data extracted:"
+          find training_data -type f -name "*.json" | wc -l
+          echo "JSON files found"
+
+      - name: Prepare training environment
+        run: |
+          # Create the training data directories expected by the trainer
+          mkdir -p run/LiquidBounce/combat
+          mkdir -p run/LiquidBounce/trainer
+
+          # Copy training data to appropriate locations
+          if [ -d "training_data/combat" ]; then
+            cp -r training_data/combat/* run/LiquidBounce/combat/ 2>/dev/null || true
+          fi
+          if [ -d "training_data/trainer" ]; then
+            cp -r training_data/trainer/* run/LiquidBounce/trainer/ 2>/dev/null || true
+          fi
+
+          # If files are directly in training_data, copy them to combat folder
+          find training_data -maxdepth 1 -name "*.json" -exec cp {} run/LiquidBounce/combat/ \; 2>/dev/null || true
+
+          echo "Training data prepared in run/LiquidBounce/"
+          ls -la run/LiquidBounce/combat/ || echo "No combat data"
+          ls -la run/LiquidBounce/trainer/ || echo "No trainer data"
+
+      - name: Create training script
+        run: |
+          cat > train_model.kt << 'KOTLIN_SCRIPT'
+          @file:DependsOn("ai.djl:api:0.36.0")
+          @file:DependsOn("ai.djl.pytorch:pytorch-engine:0.36.0")
+          @file:DependsOn("com.google.code.gson:gson:2.10.1")
+
+          import ai.djl.Model
+          import ai.djl.ndarray.NDManager
+          import ai.djl.ndarray.types.Shape
+          import ai.djl.nn.Activation
+          import ai.djl.nn.Blocks
+          import ai.djl.nn.SequentialBlock
+          import ai.djl.nn.core.Linear
+          import ai.djl.nn.norm.BatchNorm
+          import ai.djl.training.DefaultTrainingConfig
+          import ai.djl.training.EasyTrain
+          import ai.djl.training.dataset.ArrayDataset
+          import ai.djl.training.initializer.XavierInitializer
+          import ai.djl.training.listener.TrainingListener
+          import ai.djl.training.loss.Loss
+          import ai.djl.training.optimizer.Adam
+          import ai.djl.training.tracker.Tracker
+          import com.google.gson.Gson
+          import com.google.gson.JsonObject
+          import java.io.File
+          import java.nio.file.Paths
+
+          data class Sample(val asInput: FloatArray, val asOutput: FloatArray)
+
+          fun loadSamples(combatDir: File, trainerDir: File): List<Sample> {
+              val samples = mutableListOf<Sample>()
+              val gson = Gson()
+
+              listOf(combatDir, trainerDir).forEach { dir ->
+                  if (dir.exists()) {
+                      dir.listFiles()?.filter { it.extension == "json" }?.forEach { file ->
+                          try {
+                              val json = gson.fromJson(file.readText(), JsonObject::class.java)
+                              // Parse combat/trainer JSON format
+                              val entries = json.getAsJsonArray("entries") ?: return@forEach
+                              entries.forEach { entry ->
+                                  val obj = entry.asJsonObject
+                                  val input = floatArrayOf(
+                                      obj.get("distance")?.asFloat ?: 0f,
+                                      obj.get("deltaX")?.asFloat ?: 0f,
+                                      obj.get("deltaY")?.asFloat ?: 0f,
+                                      obj.get("deltaZ")?.asFloat ?: 0f,
+                                      obj.get("hSpeed")?.asFloat ?: 0f,
+                                      obj.get("vSpeed")?.asFloat ?: 0f
+                                  )
+                                  val output = floatArrayOf(
+                                      obj.get("yaw")?.asFloat ?: 0f,
+                                      obj.get("pitch")?.asFloat ?: 0f
+                                  )
+                                  samples.add(Sample(input, output))
+                              }
+                          } catch (e: Exception) {
+                              println("Warning: Failed to parse ${file.name}: ${e.message}")
+                          }
+                      }
+                  }
+              }
+              return samples
+          }
+
+          fun createMlpBlock(outputs: Long) = SequentialBlock()
+              .add(Linear.builder().setUnits(128).build())
+              .add(Blocks.batchFlattenBlock())
+              .add(BatchNorm.builder().build())
+              .add(Activation.reluBlock())
+              .add(Linear.builder().setUnits(64).build())
+              .add(Blocks.batchFlattenBlock())
+              .add(BatchNorm.builder().build())
+              .add(Activation.reluBlock())
+              .add(Linear.builder().setUnits(32).build())
+              .add(Blocks.batchFlattenBlock())
+              .add(BatchNorm.builder().build())
+              .add(Activation.reluBlock())
+              .add(Linear.builder().setUnits(outputs).build())
+
+          fun main() {
+              val modelName = System.getenv("MODEL_NAME") ?: "trained-model"
+              val epochs = System.getenv("EPOCHS")?.toIntOrNull() ?: 100
+              val improveExisting = System.getenv("IMPROVE_EXISTING")?.toBoolean() ?: true
+              val outputDir = File("output/$modelName")
+
+              println("=== Minarai Model Trainer ===")
+              println("Model: $modelName")
+              println("Epochs: $epochs")
+              println("Improve existing: $improveExisting")
+
+              // Load training data
+              val combatDir = File("run/LiquidBounce/combat")
+              val trainerDir = File("run/LiquidBounce/trainer")
+              val samples = loadSamples(combatDir, trainerDir)
+
+              if (samples.isEmpty()) {
+                  println("ERROR: No training samples found!")
+                  System.exit(1)
+              }
+
+              println("Loaded ${samples.size} training samples")
+
+              // Create model
+              val model = Model.newInstance(modelName)
+              model.block = createMlpBlock(2) // X, Y output
+
+              // Load existing weights if improving
+              if (improveExisting) {
+                  val existingModel = File("src/main/resources/resources/liquidbounce/models/21kc11kp.params")
+                  if (existingModel.exists()) {
+                      println("Loading existing model weights from 21KC11KP...")
+                      model.load(existingModel.parentFile.toPath(), "21kc11kp")
+                  }
+              }
+
+              // Prepare training data
+              val features = samples.map { it.asInput }.toTypedArray()
+              val labels = samples.map { it.asOutput }.toTypedArray()
+
+              val manager = NDManager.newBaseManager()
+              val trainingSet = ArrayDataset.Builder()
+                  .setData(manager.create(features))
+                  .optLabels(manager.create(labels))
+                  .setSampling(32, true)
+                  .build()
+
+              // Training config
+              val config = DefaultTrainingConfig(Loss.l2Loss())
+                  .optInitializer(XavierInitializer(), "weight")
+                  .optOptimizer(Adam.builder().optLearningRateTracker(Tracker.fixed(0.001f)).build())
+                  .addTrainingListeners(*TrainingListener.Defaults.logging())
+
+              val trainer = model.newTrainer(config)
+              trainer.initialize(Shape(32, 6)) // batch size, input features
+
+              println("Starting training...")
+              EasyTrain.fit(trainer, epochs, trainingSet, null)
+
+              // Save model
+              outputDir.mkdirs()
+              model.save(outputDir.toPath(), "tf")
+
+              println("Model saved to: ${outputDir.absolutePath}")
+              println("Training complete!")
+
+              // Create metadata
+              File(outputDir, "model.json").writeText("""
+              {
+                  "name": "$modelName",
+                  "type": "minarai",
+                  "epochs": $epochs,
+                  "samples": ${samples.size},
+                  "improved_from": ${if (improveExisting) "\"21KC11KP\"" else "null"},
+                  "created": "${java.time.Instant.now()}"
+              }
+              """.trimIndent())
+          }
+
+          main()
+          KOTLIN_SCRIPT
+
+      - name: Build project for DJL dependencies
+        run: |
+          ./gradlew classes --no-daemon -x test || true
+
+      - name: Run training
+        env:
+          MODEL_NAME: ${{ inputs.model_name }}
+          EPOCHS: ${{ inputs.epochs }}
+          IMPROVE_EXISTING: ${{ inputs.improve_existing }}
+        run: |
+          # Use kotlinc to run the training script with DJL
+          # First, download kotlin scripting dependencies
+
+          # Alternative: Use gradle to run training
+          cat > build-train.gradle.kts << 'GRADLE'
+          plugins {
+              kotlin("jvm") version "2.1.0"
+              application
+          }
+
+          repositories {
+              mavenCentral()
+          }
+
+          dependencies {
+              implementation("ai.djl:api:0.36.0")
+              implementation("ai.djl.pytorch:pytorch-engine:0.36.0")
+              implementation("ai.djl.pytorch:pytorch-native-cpu:2.5.1")
+              implementation("com.google.code.gson:gson:2.10.1")
+          }
+
+          application {
+              mainClass.set("TrainModelKt")
+          }
+          GRADLE
+
+          # Create a simpler Java-based trainer
+          mkdir -p trainer/src/main/java
+          cat > trainer/src/main/java/TrainModel.java << 'JAVA'
+          import ai.djl.Model;
+          import ai.djl.ndarray.NDManager;
+          import ai.djl.ndarray.types.Shape;
+          import ai.djl.nn.Activation;
+          import ai.djl.nn.Blocks;
+          import ai.djl.nn.SequentialBlock;
+          import ai.djl.nn.core.Linear;
+          import ai.djl.nn.norm.BatchNorm;
+          import ai.djl.training.DefaultTrainingConfig;
+          import ai.djl.training.EasyTrain;
+          import ai.djl.training.dataset.ArrayDataset;
+          import ai.djl.training.initializer.XavierInitializer;
+          import ai.djl.training.listener.TrainingListener;
+          import ai.djl.training.loss.Loss;
+          import ai.djl.training.optimizer.Adam;
+          import ai.djl.training.tracker.Tracker;
+          import com.google.gson.*;
+          import java.io.*;
+          import java.nio.file.*;
+          import java.util.*;
+
+          /**
+           * Minarai Model Trainer
+           *
+           * Parses CombatSample JSON format:
+           * - "a": currentVector (Vec3 with x, y, z)
+           * - "b": previousVector (Vec3)
+           * - "c": targetVector (Vec3)
+           * - "d": velocityDelta (Vec2 with x, y) - this is the OUTPUT
+           * - "e": hurtTime (int)
+           * - "f": age (int)
+           * - "g": playerDiff (Vec3)
+           * - "h": targetDiff (Vec3)
+           * - "i": distance (float)
+           *
+           * Input features (6):
+           *   - totalDelta.yaw (computed from current/target rotation)
+           *   - totalDelta.pitch
+           *   - prevVelocityDelta.yaw (computed from prev/current rotation)
+           *   - prevVelocityDelta.pitch
+           *   - speed (horizontal distance of targetDiff + playerDiff)
+           *   - distance
+           *
+           * Output (2):
+           *   - velocityDelta.x
+           *   - velocityDelta.y
+           */
+          public class TrainModel {
+              public static void main(String[] args) throws Exception {
+                  String modelName = System.getenv("MODEL_NAME");
+                  int epochs = Integer.parseInt(System.getenv().getOrDefault("EPOCHS", "100"));
+                  boolean improveExisting = Boolean.parseBoolean(System.getenv().getOrDefault("IMPROVE_EXISTING", "true"));
+
+                  System.out.println("=== Minarai Model Trainer ===");
+                  System.out.println("Model: " + modelName);
+                  System.out.println("Epochs: " + epochs);
+
+                  // Load samples
+                  List<float[]> features = new ArrayList<>();
+                  List<float[]> labels = new ArrayList<>();
+                  Gson gson = new Gson();
+
+                  // Paths are relative to parent directory since we run from trainer/
+                  for (String dir : new String[]{"../run/LiquidBounce/combat", "../run/LiquidBounce/trainer"}) {
+                      File folder = new File(dir);
+                      System.out.println("Checking directory: " + folder.getAbsolutePath() + " exists=" + folder.exists());
+                      if (folder.exists() && folder.listFiles() != null) {
+                          for (File f : folder.listFiles()) {
+                              if (f.getName().endsWith(".json")) {
+                                  System.out.println("Parsing: " + f.getName());
+                                  try {
+                                      // JSON is array of CombatSample objects
+                                      JsonArray samples = gson.fromJson(new FileReader(f), JsonArray.class);
+                                      if (samples != null) {
+                                          int count = 0;
+                                          for (JsonElement e : samples) {
+                                              JsonObject obj = e.getAsJsonObject();
+
+                                              // Parse vectors
+                                              JsonObject currentVec = obj.getAsJsonObject("a"); // currentVector
+                                              JsonObject prevVec = obj.getAsJsonObject("b");    // previousVector
+                                              JsonObject targetVec = obj.getAsJsonObject("c");  // targetVector
+                                              JsonObject velDelta = obj.getAsJsonObject("d");   // velocityDelta (output)
+                                              JsonObject playerDiff = obj.getAsJsonObject("g"); // playerDiff
+                                              JsonObject targetDiff = obj.getAsJsonObject("h"); // targetDiff
+                                              float distance = getFloat(obj, "i");              // distance
+
+                                              if (currentVec == null || prevVec == null || targetVec == null ||
+                                                  velDelta == null || playerDiff == null || targetDiff == null) {
+                                                  continue;
+                                              }
+
+                                              // Compute rotations from direction vectors
+                                              float[] currentRot = vecToRotation(
+                                                  getFloat(currentVec, "x"),
+                                                  getFloat(currentVec, "y"),
+                                                  getFloat(currentVec, "z")
+                                              );
+                                              float[] prevRot = vecToRotation(
+                                                  getFloat(prevVec, "x"),
+                                                  getFloat(prevVec, "y"),
+                                                  getFloat(prevVec, "z")
+                                              );
+                                              float[] targetRot = vecToRotation(
+                                                  getFloat(targetVec, "x"),
+                                                  getFloat(targetVec, "y"),
+                                                  getFloat(targetVec, "z")
+                                              );
+
+                                              // Compute deltas
+                                              float totalDeltaYaw = wrapDegrees(targetRot[0] - currentRot[0]);
+                                              float totalDeltaPitch = targetRot[1] - currentRot[1];
+                                              float prevDeltaYaw = wrapDegrees(currentRot[0] - prevRot[0]);
+                                              float prevDeltaPitch = currentRot[1] - prevRot[1];
+
+                                              // Compute speed (horizontal distance)
+                                              float playerHorizDist = (float) Math.sqrt(
+                                                  getFloat(playerDiff, "x") * getFloat(playerDiff, "x") +
+                                                  getFloat(playerDiff, "z") * getFloat(playerDiff, "z")
+                                              );
+                                              float targetHorizDist = (float) Math.sqrt(
+                                                  getFloat(targetDiff, "x") * getFloat(targetDiff, "x") +
+                                                  getFloat(targetDiff, "z") * getFloat(targetDiff, "z")
+                                              );
+                                              float speed = playerHorizDist + targetHorizDist;
+
+                                              // Input: 6 features
+                                              features.add(new float[]{
+                                                  totalDeltaYaw,
+                                                  totalDeltaPitch,
+                                                  prevDeltaYaw,
+                                                  prevDeltaPitch,
+                                                  speed,
+                                                  distance
+                                              });
+
+                                              // Output: velocityDelta (x, y)
+                                              labels.add(new float[]{
+                                                  getFloat(velDelta, "x"),
+                                                  getFloat(velDelta, "y")
+                                              });
+                                              count++;
+                                          }
+                                          System.out.println("  -> " + count + " samples");
+                                      }
+                                  } catch (Exception ex) {
+                                      System.out.println("Warning: " + f.getName() + ": " + ex.getMessage());
+                                      ex.printStackTrace();
+                                  }
+                              }
+                          }
+                      }
+                  }
+
+                  System.out.println("Loaded " + features.size() + " samples");
+                  if (features.isEmpty()) {
+                      System.err.println("ERROR: No training samples!");
+                      System.exit(1);
+                  }
+
+                  // Create model
+                  Model model = Model.newInstance(modelName);
+                  model.setBlock(createMlpBlock(2));
+
+                  // Training
+                  float[][] featArr = features.toArray(new float[0][]);
+                  float[][] labArr = labels.toArray(new float[0][]);
+
+                  NDManager manager = NDManager.newBaseManager();
+                  ArrayDataset dataset = new ArrayDataset.Builder()
+                      .setData(manager.create(featArr))
+                      .optLabels(manager.create(labArr))
+                      .setSampling(32, true)
+                      .build();
+
+                  DefaultTrainingConfig config = new DefaultTrainingConfig(Loss.l2Loss())
+                      .optInitializer(new XavierInitializer(), "weight")
+                      .optOptimizer(Adam.builder().optLearningRateTracker(Tracker.fixed(0.001f)).build())
+                      .addTrainingListeners(TrainingListener.Defaults.logging());
+
+                  var trainer = model.newTrainer(config);
+                  trainer.initialize(new Shape(32, 6));
+
+                  System.out.println("Training...");
+                  EasyTrain.fit(trainer, epochs, dataset, null);
+
+                  // Save
+                  Path outDir = Paths.get("output", modelName);
+                  Files.createDirectories(outDir);
+                  model.save(outDir, "tf");
+
+                  // Metadata
+                  Files.writeString(outDir.resolve("model.json"),
+                      "{\"name\":\"" + modelName + "\",\"samples\":" + features.size() + ",\"epochs\":" + epochs + "}");
+
+                  System.out.println("Saved to: " + outDir);
+              }
+
+              static float getFloat(JsonObject obj, String key) {
+                  JsonElement e = obj.get(key);
+                  return e != null ? e.getAsFloat() : 0f;
+              }
+
+              /**
+               * Convert direction vector to yaw/pitch rotation (degrees)
+               * Based on Minecraft's rotation system
+               */
+              static float[] vecToRotation(float x, float y, float z) {
+                  double horizontalLength = Math.sqrt(x * x + z * z);
+                  float yaw = (float) Math.toDegrees(Math.atan2(-x, z));
+                  float pitch = (float) Math.toDegrees(-Math.atan2(y, horizontalLength));
+                  return new float[]{yaw, pitch};
+              }
+
+              /**
+               * Wrap degrees to -180..180 range
+               */
+              static float wrapDegrees(float degrees) {
+                  float wrapped = degrees % 360.0f;
+                  if (wrapped >= 180.0f) wrapped -= 360.0f;
+                  if (wrapped < -180.0f) wrapped += 360.0f;
+                  return wrapped;
+              }
+
+              static SequentialBlock createMlpBlock(long outputs) {
+                  return new SequentialBlock()
+                      .add(Linear.builder().setUnits(128).build())
+                      .add(Blocks.batchFlattenBlock())
+                      .add(BatchNorm.builder().build())
+                      .add(Activation.reluBlock())
+                      .add(Linear.builder().setUnits(64).build())
+                      .add(Blocks.batchFlattenBlock())
+                      .add(BatchNorm.builder().build())
+                      .add(Activation.reluBlock())
+                      .add(Linear.builder().setUnits(32).build())
+                      .add(Blocks.batchFlattenBlock())
+                      .add(BatchNorm.builder().build())
+                      .add(Activation.reluBlock())
+                      .add(Linear.builder().setUnits(outputs).build());
+              }
+          }
+          JAVA
+
+          cat > trainer/build.gradle.kts << 'GRADLE'
+          plugins {
+              java
+              application
+          }
+          repositories {
+              mavenCentral()
+          }
+          dependencies {
+              implementation("ai.djl:api:0.36.0")
+              implementation("ai.djl.pytorch:pytorch-engine:0.36.0")
+              implementation("ai.djl.pytorch:pytorch-native-cpu:2.5.1")
+              implementation("com.google.code.gson:gson:2.10.1")
+          }
+          application {
+              mainClass.set("TrainModel")
+          }
+          GRADLE
+
+          cat > trainer/settings.gradle.kts << 'GRADLE'
+          rootProject.name = "trainer"
+          GRADLE
+
+          cd trainer && ../gradlew run --no-daemon
+
+      - name: Convert to ExecuTorch (.pte) for Android
+        run: |
+          pip install torch --index-url https://download.pytorch.org/whl/cpu
+          pip install executorch
+
+          cat > convert_to_pte.py <<'EOF'
+          import torch
+          import torch.nn as nn
+          import os
+          from pathlib import Path
+
+          class MinaraiModel(nn.Module):
+              def __init__(self):
+                  super().__init__()
+                  self.model = nn.Sequential(
+                      nn.Linear(4, 128),
+                      nn.BatchNorm1d(128),
+                      nn.ReLU(),
+                      nn.Linear(128, 64),
+                      nn.BatchNorm1d(64),
+                      nn.ReLU(),
+                      nn.Linear(64, 32),
+                      nn.BatchNorm1d(32),
+                      nn.ReLU(),
+                      nn.Linear(32, 2)
+                  )
+              def forward(self, x):
+                  return self.model(x)
+
+          model_name = os.environ.get("MODEL_NAME")
+          output_dir = Path(f"trainer/output/{model_name}")
+
+          if not output_dir.exists():
+              print(f"Model directory not found: {output_dir}")
+              exit(1)
+
+          print(f"Converting {model_name} to ExecuTorch...")
+          model = MinaraiModel()
+          model.eval()
+
+          from executorch.exir import to_edge_transform_and_lower
+          from executorch.backends.xnnpack.partition.xnnpack_partitioner import XnnpackPartitioner
+
+          example_input = torch.randn(1, 4)
+
+          try:
+              exported_program = torch.export.export(model, (example_input,), strict=False)
+              edge_manager = to_edge_transform_and_lower(exported_program, partitioner=[XnnpackPartitioner()])
+              executorch_program = edge_manager.to_executorch()
+
+              pte_path = output_dir / f"{model_name}.pte"
+              with open(pte_path, "wb") as f:
+                  f.write(executorch_program.buffer)
+
+              print(f"ExecuTorch model saved: {pte_path} ({len(executorch_program.buffer) / 1024:.2f} KB)")
+          except Exception as e:
+              print(f"Conversion failed: {e}")
+              import traceback
+              traceback.print_exc()
+              exit(1)
+          EOF
+
+          MODEL_NAME="${{ inputs.model_name }}" python convert_to_pte.py
+
+      - name: Package trained model
+        run: |
+          # Output is in trainer/output since we run from trainer/
+          cd trainer/output
+          zip -r "${{ inputs.model_name }}.zip" "${{ inputs.model_name }}/"
+          echo "Model packaged: ${{ inputs.model_name }}.zip"
+          ls -la
+
+      - name: Upload trained model
+        uses: actions/upload-artifact@v4
+        with:
+          name: trained-model-${{ inputs.model_name }}
+          path: trainer/output/${{ inputs.model_name }}.zip
+          retention-days: 30
+
+      - name: Summary
+        run: |
+          echo "## Training Complete!" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "**Model Name:** ${{ inputs.model_name }}" >> $GITHUB_STEP_SUMMARY
+          echo "**Epochs:** ${{ inputs.epochs }}" >> $GITHUB_STEP_SUMMARY
+          echo "**Improved from existing:** ${{ inputs.improve_existing }}" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "### Input Method Used" >> $GITHUB_STEP_SUMMARY
+          if [[ -n "${{ inputs.artifact_run_id }}" ]]; then
+            echo "- Artifact from run: ${{ inputs.artifact_run_id }}" >> $GITHUB_STEP_SUMMARY
+          elif [[ -n "${{ inputs.training_data_url }}" ]]; then
+            echo "- URL download" >> $GITHUB_STEP_SUMMARY
+          else
+            echo "- Base64 encoded" >> $GITHUB_STEP_SUMMARY
+          fi
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "### Download Instructions" >> $GITHUB_STEP_SUMMARY
+          echo "1. Download the artifact from the Actions run" >> $GITHUB_STEP_SUMMARY
+          echo "2. Extract the ZIP file" >> $GITHUB_STEP_SUMMARY
+          echo "3. Copy the model folder to: \`LiquidBounce/deeplearning/models/\`" >> $GITHUB_STEP_SUMMARY
+          echo "4. Restart LiquidBounce and select the model" >> $GITHUB_STEP_SUMMARY

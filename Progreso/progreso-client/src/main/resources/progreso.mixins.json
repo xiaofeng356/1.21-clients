@@ -1,0 +1,26 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "compatibilityLevel": "JAVA_21",
+  "package": "org.progreso.client.mixins",
+  "injectors": {
+    "defaultRequire": 1
+  },
+  "client": [
+    "client.MixinKeyboardHandler",
+    "client.MixinMinecraft",
+    "client.MixinMouseHandler",
+    "entity.MixinPlayer",
+    "gui.MixinCommandSuggestions",
+    "gui.MixinGui",
+    "gui.MixinScreen",
+    "gui.MixinTitleScreen",
+    "network.MixinConnection",
+    "network.MixinClientPacketListener",
+    "network.MixinMultiPlayerGameMode",
+    "network.MixinLocalPlayer",
+    "render.MixinGameRenderer",
+    "render.MixinLevelRenderer",
+    "sound.MixinSoundEngine"
+  ]
+}

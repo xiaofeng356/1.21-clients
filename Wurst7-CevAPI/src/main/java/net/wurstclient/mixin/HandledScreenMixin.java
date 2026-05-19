@@ -1,0 +1,168 @@
+/*
+ * Copyright (c) 2014-2026 Wurst-Imperium and contributors.
+ *
+ * This source code is subject to the terms of the GNU General Public
+ * License, version 3. If a copy of the GPL was not distributed with this
+ * file, You can obtain one at: https://www.gnu.org/licenses/gpl-3.0.txt
+ */
+package net.wurstclient.mixin;
+
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Shadow;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.world.inventory.ContainerInput;
+import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.item.ItemStack;
+import net.wurstclient.WurstClient;
+import net.wurstclient.hacks.AntiDropHack;
+import net.wurstclient.hacks.EnchantmentHandlerHack;
+
+@Mixin(AbstractContainerScreen.class)
+public abstract class HandledScreenMixin
+{
+	@Shadow
+	public abstract net.minecraft.world.inventory.AbstractContainerMenu getMenu();
+	
+	@Inject(at = @At("HEAD"),
+		method = "slotClicked(Lnet/minecraft/world/inventory/Slot;IILnet/minecraft/world/inventory/ContainerInput;)V",
+		cancellable = true)
+	private void onMouseClick(Slot slot, int slotId, int button,
+		ContainerInput actionType, CallbackInfo ci)
+	{
+		if(actionType != ContainerInput.THROW && slotId != -999)
+			return;
+		
+		if(!WurstClient.INSTANCE.isEnabled())
+			return;
+		
+		AntiDropHack antiDrop = WurstClient.INSTANCE.getHax().antiDropHack;
+		if(!antiDrop.isEnabled())
+			return;
+		
+		ItemStack stack = ItemStack.EMPTY;
+		
+		if(slotId == -999)
+			stack = getMenu().getCarried();
+		else if(slot != null)
+			stack = slot.getItem();
+		
+		if(antiDrop.shouldBlock(stack))
+			ci.cancel();
+	}
+	
+	@Inject(at = @At("HEAD"),
+		method = "mouseClicked(Lnet/minecraft/client/input/MouseButtonEvent;Z)Z",
+		cancellable = true)
+	private void wurst$handleMouseClick(MouseButtonEvent context,
+		boolean doubleClick, CallbackInfoReturnable<Boolean> cir)
+	{
+		if(!WurstClient.INSTANCE.isEnabled())
+			return;
+		if(WurstClient.INSTANCE.shouldHideWurstUiMixins())
+			return;
+		
+		if(WurstClient.INSTANCE.getGui().handlePinnedMouseClick(context))
+		{
+			cir.setReturnValue(true);
+			cir.cancel();
+			return;
+		}
+		
+		EnchantmentHandlerHack enchantHack =
+			WurstClient.INSTANCE.getHax().enchantmentHandlerHack;
+		if(enchantHack != null && enchantHack.isEnabled()
+			&& enchantHack.handleMouseClick(
+				(AbstractContainerScreen<?>)(Object)this, context.x(),
+				context.y(), context.button()))
+		{
+			cir.setReturnValue(true);
+			cir.cancel();
+		}
+	}
+	
+	@Inject(at = @At("HEAD"), method = "mouseScrolled", cancellable = true)
+	private void wurst$handleMouseScroll(double mouseX, double mouseY,
+		double horizontalAmount, double verticalAmount,
+		CallbackInfoReturnable<Boolean> cir)
+	{
+		if(!WurstClient.INSTANCE.isEnabled())
+			return;
+		if(WurstClient.INSTANCE.shouldHideWurstUiMixins())
+			return;
+		
+		if(WurstClient.INSTANCE.getGui().handlePinnedMouseScroll(mouseX, mouseY,
+			verticalAmount))
+		{
+			cir.setReturnValue(true);
+			cir.cancel();
+			return;
+		}
+		
+		EnchantmentHandlerHack enchantHack =
+			WurstClient.INSTANCE.getHax().enchantmentHandlerHack;
+		if(enchantHack != null && enchantHack.isEnabled()
+			&& enchantHack.handleMouseScroll(
+				(AbstractContainerScreen<?>)(Object)this, mouseX, mouseY,
+				verticalAmount))
+		{
+			cir.setReturnValue(true);
+			cir.cancel();
+		}
+	}
+	
+	@Inject(at = @At("TAIL"),
+		method = "extractRenderState(Lnet/minecraft/client/gui/GuiGraphicsExtractor;IIF)V")
+	private void wurst$renderOverlay(GuiGraphicsExtractor context, int mouseX,
+		int mouseY, float delta, CallbackInfo ci)
+	{
+		if(!WurstClient.INSTANCE.isEnabled())
+			return;
+		if(WurstClient.INSTANCE.shouldHideWurstUiMixins())
+			return;
+		
+		EnchantmentHandlerHack enchantHack =
+			WurstClient.INSTANCE.getHax().enchantmentHandlerHack;
+		
+		if(enchantHack != null && enchantHack.isEnabled())
+			enchantHack.renderOnHandledScreen(
+				(AbstractContainerScreen<?>)(Object)this, context, delta);
+	}
+	
+	@Inject(at = @At("HEAD"),
+		method = "mouseReleased(Lnet/minecraft/client/input/MouseButtonEvent;)Z",
+		cancellable = true)
+	private void wurst$handleMouseRelease(MouseButtonEvent context,
+		CallbackInfoReturnable<Boolean> cir)
+	{
+		if(!WurstClient.INSTANCE.isEnabled())
+			return;
+		if(WurstClient.INSTANCE.shouldHideWurstUiMixins())
+			return;
+		
+		if(WurstClient.INSTANCE.getGui().handlePinnedMouseRelease(context.x(),
+			context.y(), context.button()))
+		{
+			cir.setReturnValue(true);
+			cir.cancel();
+			return;
+		}
+		
+		EnchantmentHandlerHack enchantHack =
+			WurstClient.INSTANCE.getHax().enchantmentHandlerHack;
+		if(enchantHack != null && enchantHack.isEnabled()
+			&& enchantHack.handleMouseRelease(
+				(AbstractContainerScreen<?>)(Object)this, context.x(),
+				context.y(), context.button()))
+		{
+			cir.setReturnValue(true);
+			cir.cancel();
+		}
+	}
+	
+}

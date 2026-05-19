@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "id": "progreso",
+  "name": "Progreso Client",
+  "version": "${version}",
+  "authors": [
+    "ya-ilya"
+  ],
+  "environment": "client",
+  "entrypoints": {
+    "client": [
+      "org.progreso.client.Client"
+    ]
+  },
+  "mixins": [
+    "progreso.mixins.json"
+  ],
+  "accessWidener": "progreso.accesswidener"
+}

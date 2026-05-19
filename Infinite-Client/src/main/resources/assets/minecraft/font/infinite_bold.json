@@ -1,0 +1,40 @@
+{
+  "providers": [
+    {
+      "type": "ttf",
+      "file": "infinite:chakrapetch_bolditalic.ttf",
+      "shift": [0.0, 0.0],
+      "size": 8.0,
+      "oversample": 4.0
+    },
+    {
+      "type": "ttf",
+      "file": "infinite:intelonemono_bold.ttf",
+      "shift": [0.0, 0.0],
+      "size": 8.0,
+      "oversample": 4.0
+    },
+    {
+      "type": "ttf",
+      "file": "infinite:notosansjp_bold.ttf",
+      "shift": [0.0, 0.0],
+      "size": 8.0,
+      "oversample": 4.0
+    },
+    {
+      "type": "reference",
+      "id": "minecraft:include/space"
+    },
+    {
+      "type": "reference",
+      "id": "minecraft:include/default",
+      "filter": {
+        "uniform": false
+      }
+    },
+    {
+      "type": "reference",
+      "id": "minecraft:include/unifont"
+    }
+  ]
+}

@@ -1,0 +1,273 @@
+/*
+ * This file is part of LiquidBounce (https://github.com/CCBlueX/LiquidBounce)
+ *
+ * Copyright (c) 2015 - 2026 CCBlueX
+ *
+ * LiquidBounce is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * LiquidBounce is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with LiquidBounce. If not, see <https://www.gnu.org/licenses/>.
+ */
+
+@file:Suppress("TooManyFunctions")
+
+package net.ccbluex.liquidbounce.utils.item
+
+import com.mojang.brigadier.StringReader
+import net.ccbluex.liquidbounce.utils.client.isOlderThanOrEqual1_8
+import net.ccbluex.liquidbounce.utils.client.mc
+import net.ccbluex.liquidbounce.utils.client.player
+import net.ccbluex.liquidbounce.utils.client.regular
+import net.ccbluex.liquidbounce.utils.inventory.Slots
+import net.ccbluex.liquidbounce.utils.kotlin.unmodifiable
+import net.minecraft.commands.arguments.item.ItemInput
+import net.minecraft.commands.arguments.item.ItemParser
+import net.minecraft.core.BlockPos
+import net.minecraft.core.Holder
+import net.minecraft.core.component.DataComponents
+import net.minecraft.core.registries.Registries
+import net.minecraft.resources.ResourceKey
+import net.minecraft.world.effect.MobEffectInstance
+import net.minecraft.world.entity.EquipmentSlot
+import net.minecraft.world.entity.ai.attributes.Attribute
+import net.minecraft.world.entity.ai.attributes.AttributeInstance
+import net.minecraft.world.entity.ai.attributes.Attributes
+import net.minecraft.world.item.ArmorStandItem
+import net.minecraft.world.item.ArrowItem
+import net.minecraft.world.item.BlockItem
+import net.minecraft.world.item.BoatItem
+import net.minecraft.world.item.BottleItem
+import net.minecraft.world.item.BowItem
+import net.minecraft.world.item.BrushItem
+import net.minecraft.world.item.BucketItem
+import net.minecraft.world.item.CrossbowItem
+import net.minecraft.world.item.EggItem
+import net.minecraft.world.item.EmptyMapItem
+import net.minecraft.world.item.EnderEyeItem
+import net.minecraft.world.item.EnderpearlItem
+import net.minecraft.world.item.ExperienceBottleItem
+import net.minecraft.world.item.FireChargeItem
+import net.minecraft.world.item.FireworkRocketItem
+import net.minecraft.world.item.FishingRodItem
+import net.minecraft.world.item.FlintAndSteelItem
+import net.minecraft.world.item.HangingEntityItem
+import net.minecraft.world.item.InstrumentItem
+import net.minecraft.world.item.Item
+import net.minecraft.world.item.ItemStack
+import net.minecraft.world.item.Items
+import net.minecraft.world.item.KnowledgeBookItem
+import net.minecraft.world.item.PlaceOnWaterBlockItem
+import net.minecraft.world.item.PotionItem
+import net.minecraft.world.item.ShieldItem
+import net.minecraft.world.item.SnowballItem
+import net.minecraft.world.item.SpawnEggItem
+import net.minecraft.world.item.SpyglassItem
+import net.minecraft.world.item.TridentItem
+import net.minecraft.world.item.WindChargeItem
+import net.minecraft.world.item.WritableBookItem
+import net.minecraft.world.item.WrittenBookItem
+import net.minecraft.world.item.alchemy.PotionContents
+import net.minecraft.world.item.component.ItemAttributeModifiers
+import net.minecraft.world.item.enchantment.Enchantment
+import net.minecraft.world.item.enchantment.EnchantmentHelper
+import net.minecraft.world.item.enchantment.Enchantments
+import net.minecraft.world.level.block.Block
+import java.util.Optional
+import kotlin.jvm.optionals.getOrNull
+
+/**
+ * Create item with NBT tags
+ *
+ * @docs https://minecraft.gamepedia.com/Commands/give
+ */
+fun createItem(stack: String, amount: Int = 1): ItemStack =
+    ItemParser(mc.level!!.registryAccess()).parse(StringReader(stack)).let {
+        ItemInput(it.item, it.components).createItemStack(amount, false)
+    }
+
+fun createSplashPotion(name: String, vararg effects: MobEffectInstance): ItemStack {
+    val itemStack = ItemStack(Items.SPLASH_POTION)
+
+    itemStack.set(DataComponents.CUSTOM_NAME, regular(name))
+    itemStack.set(
+        DataComponents.POTION_CONTENTS,
+        PotionContents(Optional.empty(), Optional.empty(), effects.unmodifiable(), Optional.empty())
+    )
+
+    return itemStack
+}
+
+fun ItemStack?.getEnchantmentCount(): Int {
+    val enchantments = this?.get(DataComponents.ENCHANTMENTS) ?: return 0
+
+    return enchantments.size()
+}
+
+fun ItemStack?.getEnchantment(enchantment: ResourceKey<Enchantment>): Int {
+    val enchantments = this?.get(DataComponents.ENCHANTMENTS) ?: return 0
+
+    return enchantments.getLevel(enchantment.toRegistryEntryOrNull() ?: return 0)
+}
+
+/**
+ * @return if this item stack has same [Item] and [net.minecraft.core.component.DataComponentPatch]
+ * with the other item stack
+ */
+fun ItemStack.isMergeable(other: ItemStack): Boolean {
+    return this.item == other.item && this.componentsPatch == other.componentsPatch
+}
+
+fun ItemStack.canMerge(other: ItemStack): Boolean {
+    return this.isMergeable(other) && this.count + other.count <= this.maxStackSize
+}
+
+fun ItemStack.getAttributeValue(attribute: Holder<Attribute>) = item.components()
+    .getOrDefault(
+        DataComponents.ATTRIBUTE_MODIFIERS,
+        ItemAttributeModifiers.EMPTY
+    )
+    .modifiers
+    .filter { modifier -> modifier.attribute == attribute }
+    .firstNotNullOfOrNull { modifier -> modifier.modifier.amount }
+
+val ItemStack.attackDamage: Double
+    get() {
+        val entityBaseDamage = player.getAttributeValue(Attributes.ATTACK_DAMAGE)
+        val baseDamage = getAttributeValue(Attributes.ATTACK_DAMAGE)
+            ?: return 0.0
+
+        /*
+         * Client-side damage calculation for enchantments does not exist anymore
+         * see https://bugs.mojang.com/browse/MC-196250
+         *
+         * We now use the following formula to calculate the damage:
+         * https://minecraft.wiki/w/Sharpness
+         * >= 1.9 -> 0.5 * level + 0.5
+         * else -> 1.25 * level
+         */
+        return entityBaseDamage + baseDamage + getSharpnessDamage()
+    }
+
+val ItemStack.sharpnessLevel: Int
+    get() {
+        return EnchantmentHelper.getItemEnchantmentLevel(
+            Enchantments.SHARPNESS.toRegistryEntryOrNull() ?: return 0,
+            this
+        )
+    }
+
+@JvmOverloads
+fun ItemStack.getSharpnessDamage(level: Int = sharpnessLevel): Double =
+    if (!isOlderThanOrEqual1_8) {
+        when (level) {
+            0 -> 0.0
+            else -> 0.5 * level + 0.5
+        }
+    } else {
+        level * 1.25
+    }
+
+val ItemStack.attackSpeed: Double
+    get() = item.getAttributeValue(Attributes.ATTACK_SPEED)
+
+val ItemStack.durability
+    get() = this.maxDamage - this.damageValue
+
+private fun Item.getAttributeValue(attribute: Holder<Attribute>): Double {
+    val attribInstance = AttributeInstance(attribute) {}
+
+    this.components()
+        .getOrDefault(DataComponents.ATTRIBUTE_MODIFIERS, ItemAttributeModifiers.EMPTY)
+        .forEach(EquipmentSlot.MAINHAND) { attrib, modifier ->
+            if (attrib != attribute) {
+                return@forEach
+            }
+
+            attribInstance.addTransientModifier(modifier)
+        }
+
+    return attribInstance.value
+}
+
+fun ResourceKey<Enchantment>.toRegistryEntryOrNull(): Holder<Enchantment>? {
+    return mc.level?.registryAccess()?.lookup(Registries.ENCHANTMENT)?.getOrNull()?.get(this)?.getOrNull()
+}
+
+fun ResourceKey<Enchantment>.toRegistryEntry(): Holder<Enchantment> {
+    val world = mc.level
+    requireNotNull(world) { "World is null" }
+
+    val registry = world.registryAccess().lookupOrThrow(Registries.ENCHANTMENT)
+    return registry.get(this).orElseThrow { IllegalArgumentException("Unknown enchantment key $this") }
+}
+
+/**
+ * Get [Block] of inner item if it is [BlockItem], or null if not
+ */
+fun ItemStack.getBlock(): Block? {
+    val item = this.item
+    if (item !is BlockItem) {
+        return null
+    }
+
+   return item.block
+}
+
+fun ItemStack.isFullBlock(): Boolean {
+    val block = this.getBlock() ?: return false
+    return block.defaultBlockState().isCollisionShapeFullBlock(mc.level!!, BlockPos.ZERO)
+}
+
+fun ItemStack.isInteractable(): Boolean {
+    if (this.isEmpty) {
+        return false
+    }
+
+    return this.get(DataComponents.EQUIPPABLE) != null // TODO: curse of binding
+        || this.get(DataComponents.CONSUMABLE) != null
+
+        // from the use() method:
+        || item is BoatItem
+        || (item is BowItem && Slots.All.any { it.itemStack.item is ArrowItem })
+        || item is BucketItem // TODO: water/lava between an interactable block and the player (for empty buckets)
+        || (item is CrossbowItem &&
+            (Slots.All.any { it.itemStack.item is ArrowItem }
+                || player.offhandItem.item is FireworkRocketItem))
+        || item is EggItem
+        || item is EmptyMapItem
+        || item is EnderEyeItem
+        || item is EnderpearlItem
+        || item is ExperienceBottleItem
+        || item is FireworkRocketItem
+        || item is FishingRodItem
+        || item is BottleItem // TODO: water between an interactable block and the player
+        || item is InstrumentItem // TODO: item delay?
+        || item is KnowledgeBookItem
+        || (isSword && isOlderThanOrEqual1_8)
+        || item is PlaceOnWaterBlockItem // TODO: water between an interactable block and the player
+        || item is ShieldItem
+        || item is SnowballItem
+        || item is SpawnEggItem
+        || item is SpyglassItem
+        || item is TridentItem
+        || item is WindChargeItem
+        || item is WritableBookItem
+        || item is WrittenBookItem
+
+        // from the useOnBlock() method:
+        || item is ArmorStandItem
+        || item is BlockItem
+        || item is BrushItem
+        || item is HangingEntityItem // TODO: presence of other item frames and paintings on target blocks
+        || item is FireChargeItem
+        || item is FlintAndSteelItem
+        || item is PotionItem
+}

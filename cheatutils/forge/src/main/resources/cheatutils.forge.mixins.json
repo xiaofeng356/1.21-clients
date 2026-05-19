@@ -1,0 +1,21 @@
+{
+  "required": false,
+  "minVersion": "0.8.7",
+  "package": "com.zergatul.cheatutils.mixins",
+  "compatibilityLevel": "JAVA_21",
+  "injectors": {
+    "defaultRequire": 0
+  },
+  "mixinPriority": 500,
+  "client": [
+    "forge.schematica.MixinSectionCompiler",
+    "forge.MixinCamera",
+    "forge.MixinGuiGraphicsExtractor",
+    "forge.MixinKeyboardHandler",
+    "forge.MixinKeyMapping",
+    "forge.MixinLevelRenderer",
+    "forge.MixinMinecraft",
+    "forge.MixinModVersions",
+    "forge.MixinMultiPlayerGameMode"
+  ]
+}

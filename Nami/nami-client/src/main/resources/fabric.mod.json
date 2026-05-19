@@ -1,0 +1,29 @@
+{
+  "schemaVersion": 1,
+  "id": "nami-client",
+  "version": "${version}",
+  "name": "Nami Client",
+  "description": "A high-performance, modular client for anarchy servers.",
+  "authors": ["Kiriyaga"],
+  "contact": {
+    "sources": "https://github.com/NamiDevelopment/nami"
+  },
+  "license": "MIT",
+  "environment": "*",
+  "entrypoints": {
+    "client": [
+      "namidevelopment.kiriyaga.nami.Nami"
+    ]
+  },
+  "mixins": [
+    "nami.mixins.json",
+    "nami.mixins.sodium.json"
+  ],
+  "accessWidener": "META-INF/nami.accesswidener",
+  "depends": {
+    "fabricloader": ">=0.18.2",
+    "fabric": "*",
+    "minecraft": "1.21.11",
+    "nami-api": "*"
+  }
+}

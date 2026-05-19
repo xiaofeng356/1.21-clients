@@ -1,0 +1,172 @@
+name: Gradle Build and Release (Cross-platform)
+
+on:
+  push:
+    branches: [main, "dev/*"]
+    tags: ["v*"]
+  pull_request:
+    branches: [main]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+          submodules: recursive
+
+      - name: Force update submodules
+        # もし特定のコミットが見つからない場合、リモートの最新ブランチから取得を試みる
+        run: |
+          git submodule init
+          git submodule update
+        shell: bash
+
+      - name: Setup JDK 25
+        uses: actions/setup-java@v5
+        with:
+          java-version: "25"
+          distribution: "microsoft"
+          cache: "gradle"
+
+      - name: Install Zig
+        uses: goto-bus-stop/setup-zig@v2
+        with:
+          version: 0.13.0
+
+      - name: Setup Rust (Nightly)
+        uses: dtolnay/rust-toolchain@v1
+        with:
+          toolchain: nightly
+          components: rust-src, rustfmt, clippy
+
+      - name: Cache Cargo and Rust targets
+        uses: actions/cache@v5
+        with:
+          path: |
+            ~/.cargo/bin/
+            ~/.cargo/registry/index/
+            ~/.cargo/registry/cache/
+            ~/.cargo/git/db/
+            rust/infinite-client/target/
+          key: ${{ runner.os }}-cargo-full-${{ hashFiles('**/Cargo.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-cargo-full-
+      - name: Install Dependencies
+        run: bash ./scripts/action_prepare.sh
+      - name: Install Build Tools (Cached)
+        run: |
+          echo "$HOME/.cargo/bin" >> $GITHUB_PATH
+          export PATH="$HOME/.cargo/bin:$PATH"
+          if ! command -v cargo-zigbuild &> /dev/null; then
+            echo "cargo-zigbuild not found, installing..."
+            cargo install cargo-zigbuild
+          else
+            echo "cargo-zigbuild is already installed."
+          fi
+          # Create enhanced wrappers for Zig to fix target triple issues
+          mkdir -p ~/.cargo/bin/wrappers
+
+          cat <<'EOF' > ~/.cargo/bin/wrappers/zig-cc
+          #!/bin/bash
+          args=()
+          for arg in "$@"; do
+            case "$arg" in
+              --target=arm64-apple-macosx*)
+                args+=("-target" "aarch64-macos")
+                ;;
+              --target=x86_64-apple-macosx*)
+                args+=("-target" "x86_64-macos")
+                ;;
+              *)
+                args+=("$arg")
+                ;;
+            esac
+          done
+          exec zig cc "${args[@]}"
+          EOF
+
+          cat <<'EOF' > ~/.cargo/bin/wrappers/zig-cpp
+          #!/bin/bash
+          args=()
+          for arg in "$@"; do
+            case "$arg" in
+              --target=arm64-apple-macosx*)
+                args+=("-target" "aarch64-macos")
+                ;;
+              --target=x86_64-apple-macosx*)
+                args+=("-target" "x86_64-macos")
+                ;;
+              *)
+                args+=("$arg")
+                ;;
+            esac
+          done
+          exec zig c++ "${args[@]}"
+          EOF
+
+          echo '#!/bin/bash' > ~/.cargo/bin/wrappers/zig-ar
+          echo 'exec zig ar "$@"' >> ~/.cargo/bin/wrappers/zig-ar
+          chmod +x ~/.cargo/bin/wrappers/zig-*
+
+      - name: Build with Gradle
+        env:
+          # C関連の依存関係（mimalloc, jemalloc）のビルドエラーを避けるための設定
+          AR_aarch64_apple_darwin: /home/runner/.cargo/bin/wrappers/zig-ar
+          CC_aarch64_apple_darwin: /home/runner/.cargo/bin/wrappers/zig-cc
+          CXX_aarch64_apple_darwin: /home/runner/.cargo/bin/wrappers/zig-cpp
+
+          AR_x86_64_apple_darwin: /home/runner/.cargo/bin/wrappers/zig-ar
+          CC_x86_64_apple_darwin: /home/runner/.cargo/bin/wrappers/zig-cc
+          CXX_x86_64_apple_darwin: /home/runner/.cargo/bin/wrappers/zig-cpp
+
+          # jemalloc 等の configure 時に SDK チェックでコケるのを防ぐ
+          SDKROOT: ""
+        run: |
+          chmod +x ./gradlew
+          # project-xross/xross-plugin が存在するか確認
+          if [ ! -d "project-xross/xross-plugin" ]; then
+            echo "Error: project-xross/xross-plugin not found!"
+            ls -R project-xross || true
+            exit 1
+          fi
+          ./gradlew refreshNative
+          ./gradlew build -x test --parallel --build-cache -PbuildRustAllTargets=true
+        shell: bash
+      - name: Prepare Artifacts
+        shell: bash
+        run: |
+          VERSION=$(./gradlew properties --no-daemon | grep "^version:" | awk '{print $2}')
+          if [ -z "$VERSION" ]; then VERSION="unknown"; fi
+          mkdir -p dist
+          find build/libs/ -maxdepth 1 -type f -name "*.jar" ! -name "*-plain.jar" ! -name "*-sources.jar" -exec cp {} dist/ \;
+          echo "VERSION=$VERSION" >> $GITHUB_ENV
+
+      - name: Upload Artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: all-in-one-jar
+          path: dist/
+
+  release:
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download artifacts
+        uses: actions/download-artifact@v8
+        with:
+          name: all-in-one-jar
+          path: dist
+
+      - name: Create Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/*.jar
+          generate_release_notes: true
+          prerelease: ${{ contains(github.ref_name, 'dev') || contains(github.ref_name, 'alpha') }}
+          draft: false

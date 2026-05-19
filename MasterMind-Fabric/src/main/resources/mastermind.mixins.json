@@ -1,0 +1,18 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "de.snowii.mastermind.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "client": [
+    "client.MixinClientPlayerEntity",
+    "client.MixinKeyBoard",
+    "client.MixinMinecraftClient",
+    "client.entity.MixinEntity",
+    "client.gui.MixinTitleScreen",
+    "client.entity.player.MixinPlayerEntity",
+    "client.render.MixinWorldRenderer"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

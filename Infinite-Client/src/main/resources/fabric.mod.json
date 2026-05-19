@@ -1,0 +1,46 @@
+{
+  "schemaVersion": 1,
+  "id": "infinite-client",
+  "version": "${version}",
+  "name": "Infinite Client",
+  "description": "An Utility mod made for Anarchy Servers",
+  "authors": ["The Infinitys", "noobyetpro"],
+  "contact": {
+    "homepage": "https://fabricmc.net/",
+    "sources": "https://github.com/FabricMC/fabric-example-mod"
+  },
+  "license": "MIT",
+  "icon": "assets/infinite-client/icon.png",
+  "environment": "client",
+  "entrypoints": {
+    "client": [
+      {
+        "value": "org.infinite.InfiniteClient",
+        "adapter": "kotlin"
+      }
+    ],
+    "fabric-datagen": [
+      {
+        "value": "org.infinite.InfiniteClientDataGenerator",
+        "adapter": "kotlin"
+      }
+    ]
+  },
+  "mixins": [
+    {
+      "config": "infinite-client.mixins.json",
+      "environment": "client"
+    }
+  ],
+  "depends": {
+    "fabricloader": ">=0.19.1",
+    "minecraft": "~26.1",
+    "java": ">=25",
+    "fabric-api": "*",
+    "fabric-language-kotlin": "*"
+  },
+  "accessWidener": "infinite.accesswidener",
+  "suggests": {
+    "another-mod": "*"
+  }
+}

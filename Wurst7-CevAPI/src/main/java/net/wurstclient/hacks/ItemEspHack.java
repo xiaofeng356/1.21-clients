@@ -1,0 +1,871 @@
+/*
+ * Copyright (c) 2014-2026 Wurst-Imperium and contributors.
+ *
+ * This source code is subject to the terms of the GNU General Public
+ * License, version 3. If a copy of the GPL was not distributed with this
+ * file, You can obtain one at: https://www.gnu.org/licenses/gpl-3.0.txt
+ */
+package net.wurstclient.hacks;
+
+import com.mojang.blaze3d.vertex.PoseStack;
+import java.awt.Color;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Locale;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.Identifier;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.HumanoidArm;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.decoration.ArmorStand;
+import net.minecraft.world.entity.decoration.ItemFrame;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.ExperienceOrb;
+import net.minecraft.world.entity.npc.villager.Villager;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+import net.wurstclient.Category;
+import net.wurstclient.SearchTags;
+import net.wurstclient.events.CameraTransformViewBobbingListener;
+import net.wurstclient.events.RenderListener;
+import net.wurstclient.events.UpdateListener;
+import net.wurstclient.hack.Hack;
+import net.wurstclient.settings.ColorSetting;
+import net.wurstclient.settings.EspBoxSizeSetting;
+import net.wurstclient.settings.EspStyleSetting;
+import net.wurstclient.settings.ItemListSetting;
+import net.wurstclient.settings.TextFieldSetting;
+import net.wurstclient.settings.CheckboxSetting;
+import net.wurstclient.settings.SliderSetting;
+import net.wurstclient.util.EntityUtils;
+import net.wurstclient.util.EspLimitUtils;
+import net.wurstclient.util.RenderUtils;
+
+@SearchTags({"item esp", "ItemTracers", "item tracers"})
+public final class ItemEspHack extends Hack implements UpdateListener,
+	CameraTransformViewBobbingListener, RenderListener
+{
+	private enum SpecialMode
+	{
+		LIST,
+		ITEM_ID,
+		QUERY
+	}
+	
+	private enum XpMode
+	{
+		OFF,
+		NORMAL,
+		SPECIAL,
+		RAINBOW
+	}
+	
+	private static final int MAX_SPECIAL_TEXT_LENGTH = 256;
+	private final EspStyleSetting style = new EspStyleSetting();
+	
+	private final EspBoxSizeSetting boxSize = new EspBoxSizeSetting(
+		"\u00a7lAccurate\u00a7r mode shows the exact hitbox of each item.\n"
+			+ "\u00a7lFancy\u00a7r mode shows larger boxes that look better.");
+	
+	private final ColorSetting color = new ColorSetting("Color",
+		"Items will be highlighted in this color.", Color.YELLOW);
+	
+	// Special highlighting for selected items
+	private final net.wurstclient.settings.EnumSetting<SpecialMode> specialMode =
+		new net.wurstclient.settings.EnumSetting<>("Special mode",
+			SpecialMode.values(), SpecialMode.LIST);
+	private final ItemListSetting specialList = new ItemListSetting(
+		"Special items", "Blocks/items to highlight with a different color.",
+		"minecraft:player_head", "minecraft:skeleton_skull",
+		"minecraft:wither_skeleton_skull", "minecraft:zombie_head",
+		"minecraft:creeper_head", "minecraft:dragon_head",
+		"minecraft:piglin_head");
+	private final TextFieldSetting specialItemId = new TextFieldSetting(
+		"Item ID", "Exact item ID when Special mode is Item_ID.",
+		"minecraft:player_head", v -> v.length() <= MAX_SPECIAL_TEXT_LENGTH);
+	private final TextFieldSetting specialQuery = new TextFieldSetting("Query",
+		"Enter text to match item IDs or names by keyword. Separate multiple terms with commas.",
+		"", v -> v.length() <= MAX_SPECIAL_TEXT_LENGTH);
+	private final CheckboxSetting specialRainbow = new CheckboxSetting(
+		"Special rainbow",
+		"If enabled, selected items will cycle through rainbow colors.", false);
+	private final ColorSetting specialColor = new ColorSetting("Special color",
+		"Color for selected items when not using rainbow.",
+		new Color(0xFF00FF));
+	private final CheckboxSetting outlineOnly = new CheckboxSetting(
+		"Outline-only for special",
+		"If enabled, selected items keep the normal box fill color and only the outline changes to the special color.",
+		false);
+	
+	// Ignored items
+	private final CheckboxSetting useIgnoredItems = new CheckboxSetting(
+		"Toggle ignoring items",
+		"When enabled, items from the ignored list will not be highlighted.",
+		false);
+	private final ItemListSetting ignoredList = new ItemListSetting(
+		"Ignored items", "Blocks/items that should never be highlighted.");
+	
+	// New: draw tracers only for special items
+	private final CheckboxSetting linesOnlyForSpecial =
+		new CheckboxSetting("Lines only for special",
+			"When enabled, tracers (lines) are drawn only for special items.",
+			false);
+	private final CheckboxSetting tracerFlash = new CheckboxSetting(
+		"Tracer flash", "Make tracers pulse with a smooth fade.", false);
+	
+	// New: include special items when equipped by entities (held or worn on
+	// head)
+	private final CheckboxSetting includeEquippedSpecial = new CheckboxSetting(
+		"Highlight equipped special",
+		"Also highlight when a special item is held or worn on the head by a player/mob.",
+		true);
+	private final CheckboxSetting ignoreArmorStands =
+		new CheckboxSetting("Ignore armor stands",
+			"Won't highlight equipped special items on armor stands.", false);
+	private final CheckboxSetting ignoreOtherPlayers =
+		new CheckboxSetting("Ignore other players",
+			"Won't highlight equipped special items on other players.", false);
+	private final CheckboxSetting ignoreVillagers =
+		new CheckboxSetting("Ignore villagers",
+			"Won't highlight equipped special items on villagers.", false);
+	
+	// XP orb handling mode
+	private final net.wurstclient.settings.EnumSetting<XpMode> xpMode =
+		new net.wurstclient.settings.EnumSetting<>("XP orb mode",
+			XpMode.values(), XpMode.NORMAL);
+	
+	// New: include item frames holding special items
+	private final CheckboxSetting includeItemFrames =
+		new CheckboxSetting("Highlight frames with special",
+			"Also highlight item frames if the item inside is special.", true);
+	
+	// New: optionally show detected count in HackList
+	private final CheckboxSetting showCountInHackList = new CheckboxSetting(
+		"HackList count",
+		"Appends the number of detected items to this hack's entry in the HackList.",
+		false);
+	
+	private final ArrayList<ItemEntity> items = new ArrayList<>();
+	private final ArrayList<ExperienceOrb> xpOrbs = new ArrayList<>();
+	// Above-ground filter
+	private final CheckboxSetting onlyAboveGround =
+		new CheckboxSetting("Above ground only",
+			"Only show items at or above the configured Y level.", false);
+	private final SliderSetting aboveGroundY = new SliderSetting(
+		"Set ESP Y limit", 62, -65, 255, 1, SliderSetting.ValueDisplay.INTEGER);
+	// cache for LIST mode: exact IDs and keyword terms
+	private java.util.Set<String> specialExactIds;
+	private String[] specialKeywords;
+	private int lastSpecialListHash;
+	// cache for ignored items
+	private java.util.Set<String> ignoredExactIds;
+	private int lastIgnoredListHash;
+	private int foundCount; // current number of detected items
+	
+	public ItemEspHack()
+	{
+		super("ItemESP");
+		setCategory(Category.RENDER);
+		addSetting(style);
+		addSetting(boxSize);
+		addSetting(color);
+		// special settings
+		addSetting(specialMode);
+		addSetting(specialList);
+		addSetting(specialItemId);
+		addSetting(specialQuery);
+		addSetting(specialRainbow);
+		addSetting(specialColor);
+		addSetting(outlineOnly);
+		addSetting(xpMode);
+		// ignored items
+		addSetting(useIgnoredItems);
+		addSetting(ignoredList);
+		addSetting(linesOnlyForSpecial);
+		addSetting(tracerFlash);
+		addSetting(includeEquippedSpecial);
+		addSetting(ignoreArmorStands);
+		addSetting(ignoreOtherPlayers);
+		addSetting(ignoreVillagers);
+		addSetting(includeItemFrames);
+		// above-ground filter
+		addSetting(onlyAboveGround);
+		addSetting(aboveGroundY);
+		// new setting
+		addSetting(showCountInHackList);
+	}
+	
+	@Override
+	protected void onEnable()
+	{
+		EVENTS.add(UpdateListener.class, this);
+		EVENTS.add(CameraTransformViewBobbingListener.class, this);
+		EVENTS.add(RenderListener.class, this);
+	}
+	
+	@Override
+	protected void onDisable()
+	{
+		EVENTS.remove(UpdateListener.class, this);
+		EVENTS.remove(CameraTransformViewBobbingListener.class, this);
+		EVENTS.remove(RenderListener.class, this);
+		// reset count
+		foundCount = 0;
+	}
+	
+	// Expose ignored-items configuration for other features (like ItemHandler)
+	public boolean shouldUseIgnoredItems()
+	{
+		return useIgnoredItems.isChecked();
+	}
+	
+	public ItemListSetting getIgnoredListSetting()
+	{
+		return ignoredList;
+	}
+	
+	public boolean isIgnoredId(String id)
+	{
+		if(id == null)
+			return false;
+		for(String s : ignoredList.getItemNames())
+			if(id.equalsIgnoreCase(s.trim()))
+				return true;
+		return false;
+	}
+	
+	/**
+	 * Allows other features (like ItemHandler popup) to reuse ItemESP's
+	 * "special item" definition.
+	 */
+	public boolean isSpecialStack(ItemStack stack)
+	{
+		if(stack == null || stack.isEmpty())
+			return false;
+		ensureSpecialListCacheUpToDate();
+		return isSpecial(stack);
+	}
+	
+	private void ensureSpecialListCacheUpToDate()
+	{
+		if(specialMode.getSelected() != SpecialMode.LIST)
+			return;
+		
+		int h = specialList.getItemNames().hashCode();
+		if(h == lastSpecialListHash && specialExactIds != null)
+			return;
+		
+		lastSpecialListHash = h;
+		java.util.HashSet<String> exact = new java.util.HashSet<>();
+		java.util.ArrayList<String> kw = new java.util.ArrayList<>();
+		for(String s : specialList.getItemNames())
+		{
+			if(s == null)
+				continue;
+			String raw = s.trim();
+			if(raw.isEmpty())
+				continue;
+			Identifier id = Identifier.tryParse(raw);
+			if(id != null && BuiltInRegistries.ITEM.containsKey(id))
+				exact.add(id.toString());
+			else
+				kw.add(raw.toLowerCase(Locale.ROOT));
+		}
+		specialExactIds = exact;
+		specialKeywords = kw.toArray(new String[0]);
+	}
+	
+	private void updateIgnoredListCacheIfNeeded()
+	{
+		if(!useIgnoredItems.isChecked())
+		{
+			ignoredExactIds = null;
+			lastIgnoredListHash = 0;
+			return;
+		}
+		
+		int h = ignoredList.getItemNames().hashCode();
+		if(h == lastIgnoredListHash && ignoredExactIds != null)
+			return;
+		
+		lastIgnoredListHash = h;
+		java.util.HashSet<String> exact = new java.util.HashSet<>();
+		for(String s : ignoredList.getItemNames())
+		{
+			if(s == null)
+				continue;
+			String raw = s.trim();
+			if(raw.isEmpty())
+				continue;
+			Identifier id = Identifier.tryParse(raw);
+			if(id != null && BuiltInRegistries.ITEM.containsKey(id))
+				exact.add(id.toString());
+		}
+		ignoredExactIds = exact;
+	}
+	
+	@Override
+	public void onUpdate()
+	{
+		items.clear();
+		xpOrbs.clear();
+		updateIgnoredListCacheIfNeeded();
+		int limit = getEffectiveGlobalEspLimit();
+		if(limit <= 0)
+		{
+			for(Entity entity : MC.level.entitiesForRendering())
+			{
+				if(entity instanceof ItemEntity ie)
+					items.add(ie);
+				else if(entity instanceof ExperienceOrb xo)
+					xpOrbs.add(xo);
+			}
+			
+			return;
+		}
+		
+		ArrayList<Entity> nearest = EspLimitUtils.collectNearest(
+			MC.level.entitiesForRendering(), limit,
+			e -> e.distanceToSqr(MC.player), this::isRenderableLimitedEntity);
+		
+		for(Entity entity : nearest)
+		{
+			if(entity instanceof ItemEntity ie)
+				items.add(ie);
+			else if(entity instanceof ExperienceOrb xo)
+				xpOrbs.add(xo);
+		}
+	}
+	
+	private boolean isRenderableLimitedEntity(Entity entity)
+	{
+		if(entity instanceof ItemEntity ie)
+		{
+			if(onlyAboveGround.isChecked()
+				&& ie.getY() < aboveGroundY.getValue())
+				return false;
+			
+			ItemStack stack = ie.getItem();
+			return stack != null && !stack.isEmpty() && !isIgnored(stack);
+		}
+		
+		if(entity instanceof ExperienceOrb xo)
+		{
+			if(xpMode.getSelected() == XpMode.OFF)
+				return false;
+			
+			if(onlyAboveGround.isChecked()
+				&& xo.getY() < aboveGroundY.getValue())
+				return false;
+			
+			ItemStack stack =
+				net.wurstclient.util.ItemUtils.createSyntheticXpStack(xo);
+			return !isIgnored(stack);
+		}
+		
+		return false;
+	}
+	
+	private int getEffectiveGlobalEspLimit()
+	{
+		return WURST.getHax().globalToggleHack
+			.getEffectiveGlobalEspRenderLimit();
+	}
+	
+	@Override
+	public void onCameraTransformViewBobbing(
+		CameraTransformViewBobbingEvent event)
+	{
+		if(style.hasLines())
+			event.cancel();
+	}
+	
+	@Override
+	public void onRender(PoseStack matrixStack, float partialTicks)
+	{
+		int baseLines = color.getColorI(0x80);
+		int baseQuads = color.getColorI(0x40);
+		int specialLines = getSpecialARGB(0x80);
+		int specialQuads = getSpecialARGB(0x40);
+		
+		// Update cached special list parsing when needed.
+		ensureSpecialListCacheUpToDate();
+		
+		// Update ignored list cache when needed
+		updateIgnoredListCacheIfNeeded();
+		
+		// Partition items into normal vs special
+		ArrayList<AABB> normalBoxes = new ArrayList<>();
+		ArrayList<AABB> specialBoxes = new ArrayList<>();
+		ArrayList<Vec3> normalEnds = new ArrayList<>();
+		ArrayList<Vec3> specialEnds = new ArrayList<>();
+		// traced items from ItemHandler: override and rainbow-highlight
+		ArrayList<AABB> tracedBoxes = new ArrayList<>();
+		ArrayList<Vec3> tracedEnds = new ArrayList<>();
+		
+		double extraSize = boxSize.getExtraSize() / 2;
+		int visibleDrops = 0;
+		for(ItemEntity e : items)
+		{
+			if(onlyAboveGround.isChecked()
+				&& e.getY() < aboveGroundY.getValue())
+				continue;
+			ItemStack stack = e.getItem();
+			if(stack == null || stack.isEmpty())
+				continue;
+			if(isIgnored(stack))
+				continue;
+			AABB box = EntityUtils.getLerpedBox(e, partialTicks)
+				.move(0, extraSize, 0).inflate(extraSize);
+			boolean isSpecial = isSpecial(stack);
+			// check traced override from ItemHandlerHack (use synthetic id if
+			// present)
+			String id = net.wurstclient.util.ItemUtils.getStackId(stack);
+			net.wurstclient.hacks.itemhandler.ItemHandlerHack ih =
+				net.wurstclient.WurstClient.INSTANCE.getHax().itemHandlerHack;
+			boolean isTraced = false;
+			if(ih != null && id != null)
+			{
+				isTraced = ih.isTraced(id);
+				if(!isTraced
+					&& net.wurstclient.util.ItemUtils.isSyntheticXp(stack))
+				{
+					int xp = net.wurstclient.util.ItemUtils.getXpAmount(stack);
+					isTraced = ih.isTraced(id + ":xp:" + xp);
+				}
+			}
+			visibleDrops++;
+			if(isTraced)
+			{
+				tracedBoxes.add(box);
+				tracedEnds
+					.add(EntityUtils.getLerpedBox(e, partialTicks).getCenter());
+			}else if(isSpecial)
+			{
+				specialBoxes.add(box);
+				specialEnds
+					.add(EntityUtils.getLerpedBox(e, partialTicks).getCenter());
+			}else
+			{
+				normalBoxes.add(box);
+				normalEnds
+					.add(EntityUtils.getLerpedBox(e, partialTicks).getCenter());
+			}
+		}
+		// Integrate XP orbs into boxes/ends as synthetic items
+		for(ExperienceOrb orb : xpOrbs)
+		{
+			if(onlyAboveGround.isChecked()
+				&& orb.getY() < aboveGroundY.getValue())
+				continue;
+			// synthetic proxy stack for rendering and UI
+			net.minecraft.world.item.ItemStack stack =
+				net.wurstclient.util.ItemUtils.createSyntheticXpStack(orb);
+			if(isIgnored(stack))
+				continue;
+			Vec3 center =
+				EntityUtils.getLerpedBox(orb, partialTicks).getCenter();
+			AABB box = smallBoxAt(center);
+			// decide how to render XP orbs based on user setting and trace
+			XpMode mode = xpMode.getSelected();
+			if(mode == XpMode.OFF)
+				continue;
+			String id = "minecraft:experience_orb";
+			net.wurstclient.hacks.itemhandler.ItemHandlerHack ih =
+				net.wurstclient.WurstClient.INSTANCE.getHax().itemHandlerHack;
+			boolean isTraced = false;
+			if(ih != null)
+			{
+				isTraced = ih.isTraced(id);
+				int xp = net.wurstclient.util.ItemUtils.getXpAmount(stack);
+				if(!isTraced)
+					isTraced = ih.isTraced(id + ":xp:" + xp);
+			}
+			visibleDrops++;
+			if(isTraced)
+			{
+				tracedBoxes.add(box);
+				tracedEnds.add(center);
+			}else
+			{
+				switch(mode)
+				{
+					case RAINBOW ->
+					{
+						tracedBoxes.add(box);
+						tracedEnds.add(center);
+					}
+					case SPECIAL ->
+					{
+						specialBoxes.add(box);
+						specialEnds.add(center);
+					}
+					default ->
+					{
+						normalBoxes.add(box);
+						normalEnds.add(center);
+					}
+				}
+			}
+		}
+		
+		// update count for HackList from final filtered/drawn data only
+		int displayedCount =
+			normalBoxes.size() + specialBoxes.size() + tracedBoxes.size();
+		foundCount = Math.min(displayedCount, 999);
+		
+		// Item frames holding special items
+		if(includeItemFrames.isChecked())
+		{
+			for(Entity ent : MC.level.entitiesForRendering())
+			{
+				if(!(ent instanceof ItemFrame frame))
+					continue;
+				ItemStack fs = frame.getItem();
+				if(fs == null || fs.isEmpty())
+					continue;
+				if(isIgnored(fs))
+					continue;
+				if(!isSpecial(fs))
+					continue;
+				if(onlyAboveGround.isChecked()
+					&& frame.getY() < aboveGroundY.getValue())
+					continue;
+				AABB fbox = EntityUtils.getLerpedBox(frame, partialTicks)
+					.move(0, extraSize, 0).inflate(extraSize);
+				specialBoxes.add(fbox);
+				specialEnds.add(fbox.getCenter());
+			}
+		}
+		
+		// Equipped specials (held or head) on entities
+		if(includeEquippedSpecial.isChecked())
+		{
+			for(Entity ent : MC.level.entitiesForRendering())
+			{
+				if(!(ent instanceof LivingEntity le))
+					continue;
+				if(ignoreArmorStands.isChecked() && le instanceof ArmorStand)
+					continue;
+				boolean isPlayer = le instanceof Player;
+				if(ignoreVillagers.isChecked() && le instanceof Villager)
+					continue;
+				if(ignoreOtherPlayers.isChecked() && isPlayer
+					&& le != MC.player)
+					continue;
+				if(le == MC.player)
+					continue;
+				// hands
+				ItemStack main = le.getMainHandItem();
+				if(main != null && !main.isEmpty() && !isIgnored(main)
+					&& isSpecial(main))
+				{
+					Vec3 pos = getHeldItemPos(le, InteractionHand.MAIN_HAND,
+						partialTicks);
+					if(onlyAboveGround.isChecked() && pos != null
+						&& pos.y < aboveGroundY.getValue())
+						continue;
+					AABB b = smallBoxAt(pos);
+					if(b != null)
+					{
+						specialBoxes.add(b);
+						specialEnds.add(b.getCenter());
+					}
+				}
+				ItemStack off = le.getOffhandItem();
+				if(off != null && !off.isEmpty() && !isIgnored(off)
+					&& isSpecial(off))
+				{
+					Vec3 pos = getHeldItemPos(le, InteractionHand.OFF_HAND,
+						partialTicks);
+					if(onlyAboveGround.isChecked() && pos != null
+						&& pos.y < aboveGroundY.getValue())
+						continue;
+					AABB b = smallBoxAt(pos);
+					if(b != null)
+					{
+						specialBoxes.add(b);
+						specialEnds.add(b.getCenter());
+					}
+				}
+				// head worn
+				ItemStack head = le.getItemBySlot(EquipmentSlot.HEAD);
+				if(head != null && !head.isEmpty() && !isIgnored(head)
+					&& isSpecial(head))
+				{
+					Vec3 hp = getHeadPos(le, partialTicks);
+					if(hp != null)
+					{
+						if(onlyAboveGround.isChecked()
+							&& hp.y < aboveGroundY.getValue())
+							continue;
+						AABB b = smallBoxAt(hp);
+						specialBoxes.add(b);
+						specialEnds.add(hp);
+					}
+				}
+			}
+		}
+		
+		if(style.hasBoxes())
+		{
+			// Normal items: always draw with base color
+			if(!normalBoxes.isEmpty())
+			{
+				RenderUtils.drawSolidBoxes(matrixStack, normalBoxes, baseQuads,
+					false);
+				RenderUtils.drawOutlinedBoxes(matrixStack, normalBoxes,
+					baseLines, false);
+			}
+			// Special items: either outline-only or full special
+			if(!specialBoxes.isEmpty())
+			{
+				if(outlineOnly.isChecked())
+				{
+					// keep fill in base color, change outline to special
+					RenderUtils.drawSolidBoxes(matrixStack, specialBoxes,
+						baseQuads, false);
+					RenderUtils.drawOutlinedBoxes(matrixStack, specialBoxes,
+						specialLines, false);
+				}else
+				{
+					// fully recolor special items
+					RenderUtils.drawSolidBoxes(matrixStack, specialBoxes,
+						specialQuads, false);
+					RenderUtils.drawOutlinedBoxes(matrixStack, specialBoxes,
+						specialLines, false);
+				}
+			}
+			
+			// Traced items: always rainbow-highlight (override)
+			if(!tracedBoxes.isEmpty())
+			{
+				float[] rf = RenderUtils.getRainbowColor();
+				int tracedLines = RenderUtils.toIntColor(rf, 0x80 / 255f);
+				int tracedQuads = RenderUtils.toIntColor(rf, 0.4f);
+				RenderUtils.drawSolidBoxes(matrixStack, tracedBoxes,
+					tracedQuads, false);
+				RenderUtils.drawOutlinedBoxes(matrixStack, tracedBoxes,
+					tracedLines, false);
+			}
+		}
+		
+		if(style.hasLines())
+		{
+			int normalTracerColor = baseLines;
+			int specialTracerColor = specialLines;
+			if(tracerFlash.isChecked())
+			{
+				normalTracerColor = RenderUtils.flashColor(normalTracerColor);
+				specialTracerColor = RenderUtils.flashColor(specialTracerColor);
+			}
+			if(!linesOnlyForSpecial.isChecked() && !normalEnds.isEmpty())
+				RenderUtils.drawTracers(matrixStack, partialTicks, normalEnds,
+					normalTracerColor, false);
+			if(!specialEnds.isEmpty())
+				RenderUtils.drawTracers(matrixStack, partialTicks, specialEnds,
+					specialTracerColor, false);
+			// draw traced lines last with rainbow color
+			if(!tracedEnds.isEmpty())
+			{
+				float[] rf = RenderUtils.getRainbowColor();
+				int tracedLines = RenderUtils.toIntColor(rf, 0x80 / 255f);
+				if(tracerFlash.isChecked())
+					tracedLines = RenderUtils.flashColor(tracedLines);
+				RenderUtils.drawTracers(matrixStack, partialTicks, tracedEnds,
+					tracedLines, false);
+			}
+		}
+	}
+	
+	private int getSpecialARGB(int alpha)
+	{
+		float[] rgb = specialRainbow.isChecked() ? RenderUtils.getRainbowColor()
+			: specialColor.getColorF();
+		return RenderUtils.toIntColor(rgb, alpha / 255f);
+	}
+	
+	/**
+	 * Allows other features (like ItemHandler) to know if ItemESP will render
+	 * tracer lines in the current style configuration.
+	 */
+	public boolean rendersTracerLines()
+	{
+		return style.hasLines();
+	}
+	
+	private boolean isIgnored(ItemStack stack)
+	{
+		if(stack == null || stack.isEmpty())
+			return false;
+		if(!useIgnoredItems.isChecked())
+			return false;
+		if(ignoredExactIds == null || ignoredExactIds.isEmpty())
+			return false;
+		String id = net.wurstclient.util.ItemUtils.getStackId(stack);
+		if(id == null)
+			return false;
+		if(ignoredExactIds != null && ignoredExactIds.contains(id))
+			return true;
+		// fallback: allow raw ignored list entries (useful for synthetic ids)
+		for(String s : ignoredList.getItemNames())
+			if(id.equalsIgnoreCase(s.trim()))
+				return true;
+		return false;
+	}
+	
+	private boolean isSpecial(ItemStack stack)
+	{
+		Item item = stack.getItem();
+		String stackId = net.wurstclient.util.ItemUtils.getStackId(stack);
+		switch(specialMode.getSelected())
+		{
+			case LIST:
+			{
+				String id = stackId != null ? stackId
+					: BuiltInRegistries.ITEM.getKey(item).toString();
+				if(specialExactIds != null && specialExactIds.contains(id))
+					return true;
+				String localId =
+					id.contains(":") ? id.substring(id.indexOf(":") + 1) : id;
+				String localSpaced = localId.replace('_', ' ');
+				String transKey = item.getDescriptionId();
+				String display = item.getName(new ItemStack(item)).getString();
+				String stackDisplay = stack.getHoverName().getString();
+				if(specialKeywords != null)
+					for(String term : specialKeywords)
+						if(containsNormalized(id, term)
+							|| containsNormalized(localId, term)
+							|| containsNormalized(localSpaced, term)
+							|| containsNormalized(transKey, term)
+							|| containsNormalized(display, term)
+							|| containsNormalized(stackDisplay, term))
+							return true;
+				return false;
+			}
+			case ITEM_ID:
+			{
+				if(stackId != null && specialItemId.getValue() != null
+					&& stackId
+						.equalsIgnoreCase(specialItemId.getValue().trim()))
+					return true;
+				return itemMatchesId(item, specialItemId.getValue());
+			}
+			case QUERY:
+			return itemOrStackMatchesQuery(item, stack,
+				normalizeQuery(specialQuery.getValue()));
+			default:
+			return false;
+		}
+	}
+	
+	private boolean itemMatchesId(Item item, String idStr)
+	{
+		if(idStr == null || idStr.isBlank())
+			return false;
+		try
+		{
+			Identifier id = Identifier.parse(idStr.trim());
+			Item target = BuiltInRegistries.ITEM.getValue(id);
+			return target != null && target == item;
+		}catch(IllegalArgumentException e)
+		{
+			return false;
+		}
+	}
+	
+	private String normalizeQuery(String raw)
+	{
+		if(raw == null)
+			return "";
+		return raw.trim().toLowerCase(Locale.ROOT);
+	}
+	
+	private boolean itemOrStackMatchesQuery(Item item, ItemStack stack,
+		String normalizedQuery)
+	{
+		if(normalizedQuery.isEmpty())
+			return false;
+		String stackId = net.wurstclient.util.ItemUtils.getStackId(stack);
+		String fullId = stackId != null ? stackId
+			: BuiltInRegistries.ITEM.getKey(item).toString();
+		String localId = fullId.contains(":")
+			? fullId.substring(fullId.indexOf(":") + 1) : fullId;
+		String localSpaced = localId.replace('_', ' ');
+		String transKey = item.getDescriptionId();
+		String display = item.getName(new ItemStack(item)).getString();
+		String stackDisplay =
+			stack != null ? stack.getHoverName().getString() : "";
+		String[] terms = Arrays.stream(normalizedQuery.split(","))
+			.map(String::trim).filter(s -> !s.isEmpty()).toArray(String[]::new);
+		if(terms.length == 0)
+			terms = new String[]{normalizedQuery};
+		for(String term : terms)
+			if(containsNormalized(fullId, term)
+				|| containsNormalized(localId, term)
+				|| containsNormalized(localSpaced, term)
+				|| containsNormalized(transKey, term)
+				|| containsNormalized(display, term)
+				|| containsNormalized(stackDisplay, term))
+				return true;
+		return false;
+	}
+	
+	private boolean containsNormalized(String haystack, String needle)
+	{
+		return haystack != null
+			&& haystack.toLowerCase(Locale.ROOT).contains(needle);
+	}
+	
+	// Helpers to approximate held/head positions and box creation
+	private Vec3 getHeldItemPos(LivingEntity e, InteractionHand hand,
+		float partialTicks)
+	{
+		if(hand == null)
+			return null;
+		Vec3 base = EntityUtils.getLerpedPos(e, partialTicks);
+		double yawRad = Math.toRadians(e.getYRot());
+		HumanoidArm mainArm = HumanoidArm.RIGHT;
+		if(e instanceof Player pe)
+			mainArm = pe.getMainArm();
+		boolean rightSide =
+			(mainArm == HumanoidArm.RIGHT && hand == InteractionHand.MAIN_HAND)
+				|| (mainArm == HumanoidArm.LEFT
+					&& hand == InteractionHand.OFF_HAND);
+		double side = rightSide ? -1 : 1;
+		double eyeH = e.getEyeHeight(e.getPose());
+		double offX = Math.cos(yawRad) * 0.16 * side;
+		double offY = eyeH - 0.1;
+		double offZ = Math.sin(yawRad) * 0.16 * side;
+		return base.add(offX, offY, offZ);
+	}
+	
+	private Vec3 getHeadPos(LivingEntity e, float partialTicks)
+	{
+		Vec3 base = EntityUtils.getLerpedPos(e, partialTicks);
+		double eyeH = e.getEyeHeight(e.getPose());
+		return base.add(0, eyeH + 0.05, 0);
+	}
+	
+	private AABB smallBoxAt(Vec3 c)
+	{
+		if(c == null)
+			return null;
+		double r = 0.18;
+		return new AABB(c.x - r, c.y - r, c.z - r, c.x + r, c.y + r, c.z + r);
+	}
+	
+	@Override
+	public String getRenderName()
+	{
+		String base = getName();
+		if(showCountInHackList.isChecked() && foundCount > 0)
+			return base + " [" + foundCount + "]";
+		return base;
+	}
+}

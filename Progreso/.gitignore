@@ -1,0 +1,30 @@
+# Idea
+out
+*.ipr
+*.iws
+*.iml
+.idea
+
+# Eclipse
+bin
+*.launch
+.settings
+.metadata
+.classpath
+.project
+
+# Gradle
+build
+.gradle
+
+# Kotlin
+.kotlin
+
+# Minecraft
+progreso-client/run
+
+# Progreso
+progreso-api/progreso
+progreso-irc/progreso
+
+.env

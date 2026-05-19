@@ -1,6 +1,6 @@
 # 🧩 Minecraft 1.21 Open Source Clients Collection
 
-> A curated collection of **31 open-source Minecraft utility clients** for version **1.21+** — all with full source code included.
+> A curated collection of **57 open-source Minecraft utility clients** for version **1.21+** — all with full source code included.
 
 ---
 
@@ -186,11 +186,233 @@
 | **Stars** | ⭐ 0 |
 | **Description** | Simple PVP client for Minecraft Fabric 1.21.1 featuring Armor Status, Coords Overlay, FPS Display, Keystrokes, and ToggleSprint. Explicitly marked as DISCONTINUED. |
 
+### 20. 🌟 [BThack](./BThack)
+
+| | |
+|---|---|
+| **Version** | 1.21.4 |
+| **Loader** | Fabric |
+| **Stars** | ⭐ 55+ |
+| **Description** | Free open-source PVE cheat client with 150+ modules, plugin system, and compatibility with multiple anticheats. Actively maintained and feature-rich. |
+
+### 21. 🌟 [Fast Client](./Fast-Client)
+
+| | |
+|---|---|
+| **Version** | 1.21+ |
+| **Loader** | Fabric |
+| **Stars** | ⭐ 20+ |
+| **Description** | High-performance modular Fabric client with Skia/HumbleUI rendering, Discord RPC, ViaFabricPlus support. Focus on speed and modern UI. |
+
+### 22. 🌟 [Infinite Client](./Infinite-Client)
+
+| | |
+|---|---|
+| **Version** | 1.21.11 |
+| **Loader** | Fabric |
+| **Stars** | ⭐ — |
+| **Description** | Next-gen utility mod for anarchy servers. Uses Java 25 + Rust via Project Panama for maximum performance. Cutting-edge architecture. |
+
+### 23. 🌟 [Nami](./Nami)
+
+| | |
+|---|---|
+| **Version** | 1.21.11 (last public) |
+| **Loader** | Fabric |
+| **Stars** | ⭐ 86 |
+| **Description** | Modular and lightweight anarchy client for PVE and automation. Clean open-source alternative to closed-source clients. Plugin system, 1700+ commits. Won't receive updates. |
+
+### 24. 🌟 [Ares Client](./Ares-Client)
+
+| | |
+|---|---|
+| **Version** | 1.21+ |
+| **Loader** | Fabric |
+| **Stars** | ⭐ 100+ |
+| **Description** | Free open-source utility mod aimed at anarchy servers. Multi-version support with modern modules for combat, movement, render. Active development. |
+
+### 25. 🌟 [Postman](./Postman)
+
+| | |
+|---|---|
+| **Version** | 1.21+ |
+| **Loader** | Fabric |
+| **Stars** | ⭐ 175 |
+| **Description** | Minecraft anarchy client with clean codebase. Open-source utility mod for anarchy servers like 2b2t. Well-documented modules. |
+
+### 26. 🌟 [TTC Client](./TTC-Client)
+
+| | |
+|---|---|
+| **Version** | 1.21+ |
+| **Loader** | Fabric |
+| **Stars** | ⭐ 32 |
+| **Description** | TTC (The Travel Client) — utility mod focused on anarchy travel and survival. Active development with useful modules for long-distance navigation. |
+
+### 27. 🌟 [Geoware](./Geoware)
+
+| | |
+|---|---|
+| **Version** | 1.21.11 |
+| **Loader** | Fabric |
+| **Stars** | ⭐ — |
+| **Description** | Fabric ghost client for 1.8/1.9+ sword PVP. Designed for competitive PVP with undetectable modules. Clean implementation. |
+
+### 28. 🌟 [Progreso](./Progreso)
+
+| | |
+|---|---|
+| **Version** | 1.21+ (latest Fabric) |
+| **Loader** | Fabric |
+| **Stars** | ⭐ 9 |
+| **Description** | Minecraft utility mod for anarchy servers with integrated IRC server/client communication. Features automation and management tools. Kotlin-based. |
+
+### 29. 🌟 [3arthh4ck Fabric](./3arthh4ck)
+
+| | |
+|---|---|
+| **Version** | 1.21 (incomplete) |
+| **Loader** | Fabric |
+| **Stars** | ⭐ — |
+| **Description** | Port of the popular 1.12.2 3arthh4ck utility mod to Fabric 1.21. Work-in-progress port preserving the original's crystal PvP focus. |
+
+### 30. 🌟 [LavaBounce](./LavaBounce)
+
+| | |
+|---|---|
+| **Version** | 1.21 (dead) |
+| **Loader** | Fabric |
+| **Stars** | ⭐ — |
+| **Description** | Free and open-source fork of LiquidBounce Nextgen with customizations. Dead project — last push Aug 2024. Interesting as a LiquidBounce variant. |
+
+### 31. 🌟 [PojavBounce](./PojavBounce)
+
+| | |
+|---|---|
+| **Version** | 1.21 |
+| **Loader** | Fabric |
+| **Stars** | ⭐ — |
+| **Description** | LiquidBounce fork adapted for PojavLauncher (Android/iOS). Brings LiquidBounce's features to mobile Minecraft. Actively maintained. |
+
+### 32. 🌟 [Wurst7-CevAPI](./Wurst7-CevAPI)
+
+| | |
+|---|---|
+| **Version** | 1.21.11 |
+| **Loader** | Fabric |
+| **Stars** | ⭐ 30 |
+| **Description** | Independent fork of Wurst7 with 50+ additional modules. Includes ChestSearch, CheatDetect, and many more unique features. 52+ releases. Very actively maintained. |
+
+### 33. 🌟 [Haiku](./Haiku)
+
+| | |
+|---|---|
+| **Version** | 1.21+ (latest Fabric) |
+| **Loader** | Fabric |
+| **Stars** | ⭐ — |
+| **Description** | Open-source base client for latest Fabric with Dear ImGui integration, config manager, event system. Good starting point for custom client development. |
+
 ---
 
 ## 🧪 Specialized / Lightweight Clients
 
-### 20. 🧪 [Travel Client](./Travel-Client)
+### 34. 🧪 [MasterMind-Fabric](./MasterMind-Fabric)
+
+| | |
+|---|---|
+| **Version** | 1.21 |
+| **Loader** | Fabric |
+| **Description** | Modern hacked client with focus on combat bypasses. Features KillAura, Scaffold, ESP, Tracers, Fly, and more. Kotlin-based with clean module system. Bypasses many popular anti-cheats. |
+
+### 35. 🧪 [xenon](./xenon)
+
+| | |
+|---|---|
+| **Version** | 1.21+ |
+| **Loader** | Fabric |
+| **Description** | Block game utility mod for Fabric. Lightweight and simple with essential modules. Good reference for basic Fabric client structure. |
+
+### 36. 🧪 [SigmaUtils](./SigmaUtils)
+
+| | |
+|---|---|
+| **Version** | 1.21.1 |
+| **Loader** | Fabric |
+| **Description** | Utility mod with toggleable modules, commands, and config GUI. Focus on essential QoL features. Lightweight implementation. |
+
+### 37. 🧪 [CodeClient](./CodeClient)
+
+| | |
+|---|---|
+| **Version** | 1.21+ |
+| **Loader** | Fabric |
+| **Description** | DiamondFire utility client for advanced coding features. Specialized for the DiamondFire minigame server. 239+ releases. |
+
+### 38. 🧪 [AnarchyMod](./AnarchyMod)
+
+| | |
+|---|---|
+| **Version** | 1.21.x |
+| **Loader** | Fabric |
+| **Description** | Client-side Fabric mod for anarchy servers. Bypasses Mojang's blocklist for anarchy gameplay. Lightweight utility for 6b6t and similar. |
+
+### 39. 🧪 [EscapeClient](./EscapeClient)
+
+| | |
+|---|---|
+| **Version** | 1.21.1 |
+| **Loader** | Fabric |
+| **Description** | Comprehensive anarchy survival automation mod. Features escape mode (auto-travel 56k blocks from spawn), auto-crafting, anti-grief protection, combat system, smart navigation. |
+
+### 40. 🧪 [cheatutils (Zergatul)](./cheatutils)
+
+| | |
+|---|---|
+| **Version** | 1.21.11 |
+| **Loader** | Fabric |
+| **Description** | General-purpose utility mod with various cheat features. Modular design with ESP, combat assistance, and automation tools. Actively maintained. |
+
+### 41. 🧪 [BetterHitreg](./BetterHitreg)
+
+| | |
+|---|---|
+| **Version** | 1.19.4–1.21.11 |
+| **Loader** | Fabric |
+| **Description** | Client-side hit registration mod that simulates 0ms ping. Not a full client but a specialized combat enhancement mod. Useful for PVP optimization. |
+
+### 42. 🧪 [Numby-hack](./Numby-hack)
+
+| | |
+|---|---|
+| **Version** | 1.21.11 |
+| **Loader** | Fabric |
+| **Description** | Meteor Client addon with 60+ extra modules for anarchy PVP. 66+ releases. Very actively maintained. Requires Meteor Client to function. |
+
+### 43. 🧪 [Dupe-Utils](./Dupe-Utils)
+
+| | |
+|---|---|
+| **Version** | 1.21.11 |
+| **Loader** | Fabric |
+| **Description** | GUI system and packet manipulation tools for duplicating items. Specialized utility for anarchy server exploits. |
+
+### 44. 🧪 [kutils](./kutils)
+
+| | |
+|---|---|
+| **Version** | 1.21+ |
+| **Loader** | Fabric |
+| **Description** | Client-side QoL features ported from 1.8.9 PVP mods to 1.21+. Includes ImGui-based interface. Bridges old and new Minecraft versions. |
+
+### 45. 🧪 [Ananta-Client](./Ananta-Client)
+
+| | |
+|---|---|
+| **Version** | 1.21+ |
+| **Loader** | Fabric |
+| **Description** | Minecraft utility mod with various modules. Experimental client with basic hack features. |
+
+### 46. 🧪 [Travel Client](./Travel-Client)
 
 | | |
 |---|---|
@@ -198,7 +420,7 @@
 | **Loader** | Fabric |
 | **Description** | Utility client specialized for survival travel and PvP. Features ElytraFly, ElytraNav, GroundNav, auto-firework, auto-armor, KillAura, and more. Great for long-distance travel automation. |
 
-### 21. 🧪 [KiwiClient v2](./KiwiClient)
+### 47. 🧪 [KiwiClient v2](./KiwiClient)
 
 | | |
 |---|---|
@@ -206,7 +428,7 @@
 | **Loader** | Fabric |
 | **Description** | Lightweight Fabric utility mod with a modular design. Good starting point for learning client development. |
 
-### 22. 🧪 [Kana Client](./kana-client)
+### 48. 🧪 [Kana Client](./kana-client)
 
 | | |
 |---|---|
@@ -214,7 +436,7 @@
 | **Loader** | Fabric |
 | **Description** | Utility mod targeting the latest Minecraft release. Minimalistic approach with essential modules. |
 
-### 23. 🧪 [Horizen Client](./horizen-client)
+### 49. 🧪 [Horizen Client](./horizen-client)
 
 | | |
 |---|---|
@@ -222,7 +444,7 @@
 | **Loader** | Fabric |
 | **Description** | Minecraft hack client built with **Dear ImGui** for rendering. Features JSON config system and basic hack features. One of the few clients using ImGui-Java. |
 
-### 24. 🧪 [SoarClient](./SoarClient)
+### 50. 🧪 [SoarClient](./SoarClient)
 
 | | |
 |---|---|
@@ -230,7 +452,7 @@
 | **Loader** | Fabric |
 | **Description** | Modern PvP client with a clean codebase. MIT licensed. Active development with 473+ commits. |
 
-### 25. 🧪 [SoarClient Fork](./SoarClient-fork)
+### 51. 🧪 [SoarClient Fork](./SoarClient-fork)
 
 | | |
 |---|---|
@@ -238,7 +460,7 @@
 | **Loader** | Fabric |
 | **Description** | Community fork of SoarClient with additional bugfixes, new modules, and improved support. Designed for 1.21.4. |
 
-### 26. 🧪 [SmartClient](./SmartClient)
+### 52. 🧪 [SmartClient](./SmartClient)
 
 | | |
 |---|---|
@@ -246,7 +468,7 @@
 | **Loader** | Forge |
 | **Description** | Client based on a combination of many older clients, being rewritten for modern versions. Useful as a reference for combining multiple client codebases. |
 
-### 27. 🧪 [Grassware](./Grassware)
+### 53. 🧪 [Grassware](./Grassware)
 
 | | |
 |---|---|
@@ -254,7 +476,7 @@
 | **Loader** | Forge |
 | **Description** | Private utility mod for anarchy servers (2b2t, 8b8t) that was made open-source. Forge-based with focus on crystal PvP. |
 
-### 28. 🧪 [iannjh-client](./iannjh-client)
+### 54. 🧪 [iannjh-client](./iannjh-client)
 
 | | |
 |---|---|
@@ -262,7 +484,7 @@
 | **Loader** | Fabric |
 | **Description** | Lightweight and modular Kotlin-based utility client. Clean architecture with categorized modules (Combat, Movement, Render, Player). Great example of a Kotlin Fabric client. |
 
-### 29. 🧪 [ClientCommands](./clientcommands)
+### 55. 🧪 [ClientCommands](./clientcommands)
 
 | | |
 |---|---|
@@ -271,7 +493,7 @@
 | **Stars** | ⭐ 1.2k+ |
 | **Description** | Not a full hacked client, but adds 100+ useful client-side commands (no server-side mod needed). Includes `/drop`, `/fill`, `/swap`, `/home`, and many more quality-of-life commands. |
 
-### 30. 🧪 [Legion](./legion)
+### 56. 🧪 [Legion](./legion)
 
 | | |
 |---|---|
@@ -279,7 +501,7 @@
 | **Loader** | Headless (Python) |
 | **Description** | Headless Minecraft client written in Python. Simulates fake players on offline servers. Features chunk loading, walking, physics, and a web control panel with minimap. Unique as a non-Java client. |
 
-### 31. 🧪 [kenzo101 Hack Client](./kenzo101-hack-client)
+### 57. 🧪 [kenzo101 Hack Client](./kenzo101-hack-client)
 
 | | |
 |---|---|
@@ -312,18 +534,44 @@
 | 17 | [Korppu](./Korppu) | Fabric | 1.21.4 | 8 | 💀 Abandoned |
 | 18 | [WaifuHax](./WaifuHax) | Fabric | 1.21.1 | 4 | 💀 Dead |
 | 19 | [FischMod](./FischMod) | Fabric | 1.21.1 | 0 | ❌ Discontinued |
-| 20 | [Travel Client](./Travel-Client) | Fabric | 1.21 | 0 | ⚠️ New |
-| 21 | [KiwiClient](./KiwiClient) | Fabric | 1.21 | — | ⚠️ Beta |
-| 22 | [Kana Client](./kana-client) | Fabric | Latest | 20 | ✅ Yes |
-| 23 | [Horizen Client](./horizen-client) | Fabric | 1.21 | 5 | ⚠️ Experimental |
-| 24 | [SoarClient](./SoarClient) | Fabric | 1.21+ | 45 | ✅ Yes |
-| 25 | [SoarClient Fork](./SoarClient-fork) | Fabric | 1.21.4 | — | ✅ Yes |
-| 26 | [SmartClient](./SmartClient) | Forge | 1.19+ | — | ⚠️ Rewrite |
-| 27 | [Grassware](./Grassware) | Forge | 1.12+ | 24 | ⚠️ Legacy |
-| 28 | [iannjh-client](./iannjh-client) | Fabric | 1.20.4 | 1 | ✅ Yes |
-| 29 | [ClientCommands](./clientcommands) | Fabric | 1.21+ | 1.2k+ | ✅ Yes |
-| 30 | [Legion](./legion) | Python | 1.21.4 | 1 | ✅ Experimental |
-| 31 | [kenzo101 Hack](./kenzo101-hack-client) | NeoForge | 1.21+ | 6 | ✅ Yes |
+| 20 | [BThack](./BThack) | Fabric | 1.21.4 | 55+ | ✅ Yes |
+| 21 | [Fast Client](./Fast-Client) | Fabric | 1.21+ | 20+ | ✅ Yes |
+| 22 | [Infinite Client](./Infinite-Client) | Fabric | 1.21.11 | — | ✅ Yes |
+| 23 | [Nami](./Nami) | Fabric | 1.21.11 | 86 | ✅ Yes |
+| 24 | [Ares Client](./Ares-Client) | Fabric | 1.21+ | 100+ | ✅ Yes |
+| 25 | [Postman](./Postman) | Fabric | 1.21+ | 175 | ✅ Yes |
+| 26 | [TTC Client](./TTC-Client) | Fabric | 1.21+ | 32 | ✅ Yes |
+| 27 | [Geoware](./Geoware) | Fabric | 1.21.11 | — | ✅ Yes |
+| 28 | [Progreso](./Progreso) | Fabric | 1.21+ | 9 | ✅ Yes |
+| 29 | [3arthh4ck Fabric](./3arthh4ck) | Fabric | 1.21 | — | ⚠️ WIP |
+| 30 | [LavaBounce](./LavaBounce) | Fabric | 1.21 | — | 💀 Dead |
+| 31 | [PojavBounce](./PojavBounce) | Fabric | 1.21 | — | ✅ Yes |
+| 32 | [Wurst7-CevAPI](./Wurst7-CevAPI) | Fabric | 1.21.11 | 30 | ✅ Yes |
+| 33 | [Haiku](./Haiku) | Fabric | 1.21+ | — | ✅ Yes |
+| 34 | [MasterMind-Fabric](./MasterMind-Fabric) | Fabric | 1.21 | — | ✅ Yes |
+| 35 | [xenon](./xenon) | Fabric | 1.21+ | — | ✅ Yes |
+| 36 | [SigmaUtils](./SigmaUtils) | Fabric | 1.21.1 | — | ✅ Yes |
+| 37 | [CodeClient](./CodeClient) | Fabric | 1.21+ | — | ✅ Yes |
+| 38 | [AnarchyMod](./AnarchyMod) | Fabric | 1.21.x | — | ✅ Yes |
+| 39 | [EscapeClient](./EscapeClient) | Fabric | 1.21.1 | — | ✅ Yes |
+| 40 | [cheatutils (Zergatul)](./cheatutils) | Fabric | 1.21.11 | — | ✅ Yes |
+| 41 | [BetterHitreg](./BetterHitreg) | Fabric | 1.19–1.21 | — | ✅ Yes |
+| 42 | [Numby-hack](./Numby-hack) | Fabric | 1.21.11 | — | ✅ Yes |
+| 43 | [Dupe-Utils](./Dupe-Utils) | Fabric | 1.21.11 | — | ✅ Yes |
+| 44 | [kutils](./kutils) | Fabric | 1.21+ | — | ✅ Yes |
+| 45 | [Ananta-Client](./Ananta-Client) | Fabric | 1.21+ | — | ⚠️ New |
+| 46 | [Travel Client](./Travel-Client) | Fabric | 1.21 | 0 | ⚠️ New |
+| 47 | [KiwiClient v2](./KiwiClient) | Fabric | 1.21 | — | ⚠️ Beta |
+| 48 | [Kana Client](./kana-client) | Fabric | Latest | 20 | ✅ Yes |
+| 49 | [Horizen Client](./horizen-client) | Fabric | 1.21 | 5 | ⚠️ Experimental |
+| 50 | [SoarClient](./SoarClient) | Fabric | 1.21+ | 45 | ✅ Yes |
+| 51 | [SoarClient Fork](./SoarClient-fork) | Fabric | 1.21.4 | — | ✅ Yes |
+| 52 | [SmartClient](./SmartClient) | Forge | 1.19+ | — | ⚠️ Rewrite |
+| 53 | [Grassware](./Grassware) | Forge | 1.12+ | 24 | ⚠️ Legacy |
+| 54 | [iannjh-client](./iannjh-client) | Fabric | 1.20.4 | 1 | ✅ Yes |
+| 55 | [ClientCommands](./clientcommands) | Fabric | 1.21+ | 1.2k+ | ✅ Yes |
+| 56 | [Legion](./legion) | Python | 1.21.4 | 1 | ✅ Experimental |
+| 57 | [kenzo101 Hack](./kenzo101-hack-client) | NeoForge | 1.21+ | 6 | ✅ Yes |
 
 ---
 
