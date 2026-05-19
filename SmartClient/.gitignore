@@ -1,0 +1,8 @@
+.gradle/*
+.idea/*
+.minecraft/*
+build/*
+gradle/*
+SmartClient/*
+BuildProject.bat
+CompileClient.bat

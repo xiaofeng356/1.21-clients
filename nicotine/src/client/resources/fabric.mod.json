@@ -1,0 +1,31 @@
+{
+	"schemaVersion": 1,
+	"id": "nicotine",
+	"version": "0.8.0",
+	"name": "nicotine",
+	"description": "Utility mod for anarchy servers",
+	"authors": [
+		"tranarchy"
+	],
+	"contact": {
+		"homepage": "https://anarchy.lol",
+		"sources": "https://github.com/tranarchy/nicotine"
+	},
+	"license": "GPL-3.0",
+	"icon": "icon.png",
+	"environment": "client",
+	"entrypoints": {
+		"client": [
+			"nicotine.Main"
+		]
+	},
+	"mixins": [
+		"nicotine.mixins.json"
+	],
+    "accessWidener": "nicotine.accesswidener",
+	"depends": {
+      "fabricloader": ">=0.18.6",
+      "minecraft": "~26.1.2",
+      "java": ">=25"
+	}
+}

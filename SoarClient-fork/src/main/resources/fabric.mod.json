@@ -1,0 +1,26 @@
+{
+	"schemaVersion": 1,
+	"id": "soarclient",
+	"version": "8.0.0",
+	"name": "SoarClient-fork",
+	"description": "Modern and powerful client for Minecraft PvP",
+	"authors": [
+		"EldoDebug",
+		"Eatgrapes",
+		"CubeWhy",
+		"LazyChara"
+	],
+	"contact": {
+		"homepage": "https://eatgrapes.github.io/Soar-fork_Web/"
+	},
+	"icon": "assets/soar/logo.png",
+	"environment": "*",
+	"mixins": [
+		"soar.mixins.json"
+	],
+	"depends": {
+		"fabricloader": ">=0.16.10",
+		"fabric": "*",
+		"minecraft": "1.21.4"
+	}
+}

@@ -1,0 +1,38 @@
+{
+	"schemaVersion": 1,
+	"id": "iannjhclient",
+	"version": "${version}",
+	"name": "iannjhclient",
+	"description": "This is an example description! Tell everyone what your mod is about!",
+	"authors": [
+		"iannjhclient"
+	],
+	"contact": {
+		"homepage": "https://iannjh.github.io/",
+		"sources": "https://github.com/iannjh/iannjh-client"
+	},
+	"license": "GPL-3.0",
+	"icon": "assets/minecraft/heckert_gnu.transp.small.png",
+	"environment": "*",
+	"entrypoints": {
+		"main": [
+			{
+				"value": "cn.iannjhclient.iannjhclient",
+				"adapter": "kotlin"
+			}
+		]
+	},
+	"mixins": [
+		"iannjhclient.mixins.json"
+	],
+	"depends": {
+		"fabricloader": ">=0.16.5",
+		"minecraft": "~1.20.4",
+		"java": ">=17",
+		"fabric-api": "*",
+		"fabric-language-kotlin": "*"
+	},
+	"suggests": {
+		"another-mod": "*"
+	}
+}

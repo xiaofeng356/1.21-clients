@@ -1,0 +1,27 @@
+{
+  "enable": {
+    "sounds": [
+      "epsilon:enable"
+    ]
+  },
+  "disable": {
+    "sounds": [
+      "epsilon:disable"
+    ]
+  },
+  "settings_open": {
+    "sounds": [
+      "epsilon:settings-open"
+    ]
+  },
+  "settings_close": {
+    "sounds": [
+      "epsilon:settings-close"
+    ]
+  },
+  "shutdown": {
+    "sounds": [
+      "epsilon:shutdown"
+    ]
+  }
+}
