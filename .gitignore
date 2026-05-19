@@ -1,0 +1,52 @@
+# Build outputs
+*.class
+*.jar
+*.war
+*.log
+build/
+out/
+bin/
+
+# Gradle
+.gradle/
+gradle/
+!gradle/wrapper/gradle-wrapper.jar
+buildSrc/
+
+# IDE
+.idea/
+*.iml
+*.ipr
+*.iws
+.vscode/
+.settings/
+.project
+.classpath
+.factorypath
+*.sublime-*
+
+# OS
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+venv/
+.env
+
+# Node
+node_modules/
+
+# Minecraft specific
+run/
+logs/
+crashes/
+
+# Temp
+*.tmp
+*.swp
+*.swo
+*~
